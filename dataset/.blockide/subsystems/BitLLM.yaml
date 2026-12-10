@@ -1,0 +1,35 @@
+subsystem: BitLLM
+loc: "train_colab.py:L152-L161"
+desc: Full 15.7M-parameter Omni-Modal Hierarchical BitLLM (Conv Encoder + Global Transformer + Local Bit Decoder).
+blocks:
+  BitLLM__step_1:
+    loc: "train_colab.py:L155-L155"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L155-L155) inside BitLLM().
+  BitConvEncoder:
+    loc: "train_colab.py:L46-L51"
+    subsystem: subsystems/BitConvEncoder.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Compresses raw bitstreams (B, L) into patch embeddings (B, P, D) via strided 1D Conv + CausalConv1d."
+  lib_nn_Embedding:
+    loc: "torch.nn:L48-L48"
+    desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
+  lib_nn_ModuleList:
+    loc: "torch.nn:L125-L125"
+    desc: Holds submodules in a list.
+  lib_nn_LayerNorm:
+    loc: "torch.nn:L51-L51"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  lib_torch_zeros:
+    loc: "torch:L160-L160"
+    desc: "zeros(*size, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_nn_Parameter:
+    loc: "torch.nn:L160-L160"
+    desc: A kind of Tensor that is to be considered a module parameter.
+  LocalBitDecoder:
+    loc: "train_colab.py:L119-L127"
+    subsystem: subsystems/LocalBitDecoder.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Local causal Transformer that decodes each 16-bit patch into per-bit logits from shifted global context.
+wires:
+  - "lib_torch_zeros --(_chain_5 → x)--> lib_nn_Parameter"

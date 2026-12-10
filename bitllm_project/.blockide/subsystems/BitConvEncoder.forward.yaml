@@ -1,0 +1,15 @@
+subsystem: BitConvEncoder.forward
+loc: "bitllm.py:L138-L143"
+desc: "Embeds bits, downsamples by patch_size, and mixes local past patches causally."
+blocks:
+  lib_BitConvEncoder_patch_conv:
+    loc: "torch.nn:L140-L140"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.
+  lib_F_gelu:
+    loc: "torch.nn.functional:L140-L140"
+    desc: "gelu(input, approximate = 'none') -> Tensor"
+  lib_BitConvEncoder_norm:
+    loc: "torch.nn:L142-L142"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+wires:
+  - "lib_BitConvEncoder_patch_conv --(_chain_0 → x)--> lib_F_gelu"

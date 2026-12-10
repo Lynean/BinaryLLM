@@ -1,0 +1,18 @@
+subsystem: __main__
+loc: "train_colab.py:L325-L326"
+desc: "Top-level script entry point (if __name__ == '__main__')."
+blocks:
+  train:
+    loc: "train_colab.py:L265-L322"
+    subsystem: subsystems/train.yaml
+    desc: "Main Colab GPU training loop for 27M-param Omni-Modal BitLLM on 94MB 9-domain mega corpus with mixed precision, periodic checkpointing, and multi-domain rollout sampling."
+    constants: ["CORPUS_PATH='bitllm_mega_corpus.bin'", "CKPT_PATH='bitllm_omni_27m.pt'", RESUME=False]
+    cells:
+      - "1 [L266-L277]: Memory-map 94MB mega corpus, initialize 27M BitLLM, and optionally resume checkpoint"
+      - "2 [L279-L283]: Setup AdamW optimizer, cosine LR schedule, and AMP GradScaler"
+      - "3 [L285-L311]: Run mixed-precision training loop with periodic validation and checkpointing"
+      - "4 [L313-L322]: Save final checkpoint and run multi-domain generation previews"
+global_state:
+  DEVICE:
+    writes:
+      - "train: write DEVICE"

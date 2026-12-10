@@ -1,0 +1,14 @@
+subsystem: CausalSelfAttention
+loc: "train_colab.py:L67-L74"
+desc: Multi-Head Causal Self-Attention using PyTorch scaled_dot_product_attention(is_causal=True).
+blocks:
+  CausalSelfAttention__step_1:
+    loc: "train_colab.py:L70-L70"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L70-L70) inside CausalSelfAttention().
+  lib_nn_Linear:
+    loc: "torch.nn:L72-L72"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_nn_Dropout:
+    loc: "torch.nn:L74-L74"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."

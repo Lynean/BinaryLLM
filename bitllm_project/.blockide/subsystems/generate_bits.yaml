@@ -1,0 +1,18 @@
+subsystem: generate_bits
+loc: "bitllm.py:L401-L419"
+desc: Autoregressively generates new 0/1 bits one at a time conditioned on a bit prompt.
+cells:
+  - "1 [L402-L405]: Initialize bit sequence tensor in eval mode"
+  - "2 [L406-L419]: Autoregressively pad, predict, and sample one bit per step"
+blocks:
+  generate_bits__cell_1:
+    loc: "bitllm.py:L402-L405"
+    group: "Inference & Robotics | Autoregressive Rollout & Verification"
+    desc: "Inline @cell inside generate_bits()."
+  BitLLM.forward:
+    loc: "bitllm.py:L316-L326"
+    subsystem: subsystems/BitLLM.forward.yaml
+    desc: Runs end-to-end hierarchical bit prediction with Double Right-Shift strict causality.
+    cells:
+      - "1 [L317-L321]: Encode raw bits into global contextualized patch states"
+      - "2 [L322-L326]: Right-shift global states with BOS patch and decode bit logits"

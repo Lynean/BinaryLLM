@@ -1,0 +1,17 @@
+subsystem: train_bitllm_step
+loc: "bitllm.py:L379-L390"
+desc: Executes one AdamW gradient step on a batch of bitstreams and logs metrics to TRAIN_HISTORY.
+blocks:
+  BitLLM.forward:
+    loc: "bitllm.py:L316-L326"
+    subsystem: subsystems/BitLLM.forward.yaml
+    desc: Runs end-to-end hierarchical bit prediction with Double Right-Shift strict causality.
+    cells:
+      - "1 [L317-L321]: Encode raw bits into global contextualized patch states"
+      - "2 [L322-L326]: Right-shift global states with BOS patch and decode bit logits"
+  compute_masked_bce_loss:
+    loc: "bitllm.py:L361-L367"
+    group: "Training & Loss | Masked BCE & Optimization"
+    desc: Computes masked Binary Cross-Entropy loss and Bits-Per-Bit (BPB) metric over active action bits.
+wires:
+  - "BitLLM.forward --(logits → logits)--> compute_masked_bce_loss"

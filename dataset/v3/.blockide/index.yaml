@@ -1,0 +1,119 @@
+project: train_colab_v3.py
+entry: __main__
+nav: "Read subsystems/<name>.yaml to drill down, then read only the exact file:Lstart-Lend range."
+subsystems:
+  build_rope_cache:
+    loc: "train_colab_v3.py:L32-L39"
+    desc: Precomputes cosine and sine Rotary Positional Embedding (RoPE) tables for arbitrary sequence lengths.
+    file: subsystems/build_rope_cache.yaml
+  apply_rope:
+    loc: "train_colab_v3.py:L49-L55"
+    desc: "Applies Rotary Positional Embedding (RoPE) to a query or key tensor of shape (B, H, P, d_head)."
+    file: subsystems/apply_rope.yaml
+  CausalConv1d:
+    loc: "train_colab_v3.py:L62-L65"
+    desc: "1D Causal Convolution using strict left-only zero padding (K-1, 0)."
+    file: subsystems/CausalConv1d.yaml
+  CausalConv1d.forward:
+    loc: "train_colab_v3.py:L70-L72"
+    desc: Applies left zero-padding and 1D convolution preserving sequence length.
+    file: subsystems/CausalConv1d.forward.yaml
+  BitConvEncoder:
+    loc: "train_colab_v3.py:L79-L84"
+    desc: "Compresses raw bitstreams (B, L) into patch embeddings (B, P, D) via strided 1D Conv + CausalConv1d."
+    children: [CausalConv1d]
+    file: subsystems/BitConvEncoder.yaml
+  BitConvEncoder.forward:
+    loc: "train_colab_v3.py:L89-L94"
+    desc: "Embeds bits, downsamples by patch_size=16, and mixes local past patches causally."
+    children: [CausalConv1d.forward]
+    file: subsystems/BitConvEncoder.forward.yaml
+  RoPECausalSelfAttention:
+    loc: "train_colab_v3.py:L101-L108"
+    desc: Multi-Head Causal Self-Attention with Rotary Positional Embeddings (RoPE) for clean length generalization.
+    file: subsystems/RoPECausalSelfAttention.yaml
+  RoPECausalSelfAttention.forward:
+    loc: "train_colab_v3.py:L115-L129"
+    desc: Computes RoPE-rotated multi-head causal attention over patch embeddings.
+    children: [apply_rope]
+    file: subsystems/RoPECausalSelfAttention.forward.yaml
+  TransformerBlock:
+    loc: "train_colab_v3.py:L136-L146"
+    desc: Pre-LayerNorm Transformer block with RoPE Causal Self-Attention and 4x GELU MLP.
+    children: [RoPECausalSelfAttention]
+    file: subsystems/TransformerBlock.yaml
+  TransformerBlock.forward:
+    loc: "train_colab_v3.py:L153-L156"
+    desc: Runs Pre-LN RoPE Attention residual and Pre-LN MLP residual.
+    children: [RoPECausalSelfAttention.forward]
+    file: subsystems/TransformerBlock.forward.yaml
+  LocalBitDecoder:
+    loc: "train_colab_v3.py:L163-L171"
+    desc: Local causal Transformer decoding each 16-bit patch into per-bit logits from shifted global context.
+    file: subsystems/LocalBitDecoder.yaml
+  LocalBitDecoder.forward:
+    loc: "train_colab_v3.py:L177-L190"
+    desc: "Predicts per-bit logits (B, L) using right-shifted local bits conditioned on global_cond."
+    children: [TransformerBlock.forward]
+    file: subsystems/LocalBitDecoder.forward.yaml
+  BitLLM:
+    loc: "train_colab_v3.py:L197-L207"
+    desc: "Full ~27M-parameter RoPE Omni-Modal BitLLM supporting Text, Code, Music, and Colored RGB Images."
+    children: [BitConvEncoder, LocalBitDecoder]
+    file: subsystems/BitLLM.yaml
+  BitLLM.forward:
+    loc: "train_colab_v3.py:L213-L227"
+    desc: Runs RoPE global Transformer and local bit decoder with Double Right-Shift causality.
+    children: [BitConvEncoder.forward, build_rope_cache, TransformerBlock.forward, LocalBitDecoder.forward]
+    file: subsystems/BitLLM.forward.yaml
+  load_domain_shards:
+    loc: "train_colab_v3.py:L236-L259"
+    desc: "Loads the 4 domain shards (text_qa, code, music, images_rgb) and optionally appends 20K CIFAR-10 24x24 RGB images on Colab."
+    file: subsystems/load_domain_shards.yaml
+  sample_balanced_batch:
+    loc: "train_colab_v3.py:L269-L282"
+    desc: "Samples a domain-balanced batch (25% Text/Q&A, 30% Code, 25% RGB Images, 20% Music) and unpacks to 0/1 bits."
+    file: subsystems/sample_balanced_batch.yaml
+  generate_raw_bytes:
+    loc: "train_colab_v3.py:L295-L311"
+    desc: Autoregressively generates raw bytes bit-by-bit with safe sliding context window capped to trained block_bytes.
+    file: subsystems/generate_raw_bytes.yaml
+  generate_domain_text:
+    loc: "train_colab_v3.py:L323-L326"
+    desc: "Steers RoPE BitLLM with a domain byte header and UTF-8 prompt to generate text, code, or ABC music."
+    children: [generate_raw_bytes]
+    file: subsystems/generate_domain_text.yaml
+  generate_color_image:
+    loc: "train_colab_v3.py:L337-L345"
+    desc: "Generates a full 24x24 RGB color image bit-by-bit (1,728 bytes) using RoPE + safe sliding window and saves PNG."
+    children: [generate_raw_bytes]
+    file: subsystems/generate_color_image.yaml
+  train:
+    loc: "train_colab_v3.py:L355-L412"
+    desc: "Trains the ~27M-param RoPE Omni-Modal BitLLM v3 with Domain-Balanced Sampling (25% Text, 30% Code, 25% RGB, 20% Music) and runs 4-domain rollout previews."
+    children: [load_domain_shards, BitLLM, sample_balanced_batch, generate_color_image]
+    file: subsystems/train.yaml
+  __main__:
+    loc: "train_colab_v3.py:L415-L416"
+    desc: "Top-level script entry point (if __name__ == '__main__')."
+    children: [train]
+    file: subsystems/__main__.yaml
+schemas:
+  CausalConv1d:
+    type: class CausalConv1d
+    fields: [pad, conv]
+  BitConvEncoder:
+    type: class BitConvEncoder
+    fields: [bit_emb, patch_conv, local_causal, norm]
+  RoPECausalSelfAttention:
+    type: class RoPECausalSelfAttention
+    fields: [n_heads, d_head, dropout, qkv_proj, out_proj, resid_drop]
+  TransformerBlock:
+    type: class TransformerBlock
+    fields: [ln1, attn, ln2, mlp]
+  LocalBitDecoder:
+    type: class LocalBitDecoder
+    fields: [patch_size, global_proj, bit_emb, bit_pos, blocks, ln_f, head]
+  BitLLM:
+    type: class BitLLM
+    fields: [patch_size, max_bits, d_head, max_patches, encoder, blocks, ln_f, bos_patch, decoder]

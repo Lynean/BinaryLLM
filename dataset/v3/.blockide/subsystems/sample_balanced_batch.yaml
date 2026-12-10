@@ -1,0 +1,30 @@
+subsystem: sample_balanced_batch
+loc: "train_colab_v3.py:L269-L282"
+desc: "Samples a domain-balanced batch (25% Text/Q&A, 30% Code, 25% RGB Images, 20% Music) and unpacks to 0/1 bits."
+blocks:
+  sample_balanced_batch__step_1:
+    loc: "train_colab_v3.py:L270-L271"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L270-L271) inside sample_balanced_batch().
+  sample_balanced_batch__step_2:
+    loc: "train_colab_v3.py:L274-L276"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L274-L276) inside sample_balanced_batch().
+  sample_balanced_batch__step_3:
+    loc: "train_colab_v3.py:L278-L278"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L278-L278) inside sample_balanced_batch().
+  sample_balanced_batch__step_4:
+    loc: "train_colab_v3.py:L279-L281"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L279-L281) inside sample_balanced_batch().
+wires:
+  - "sample_balanced_batch__step_1 --(quotas → count)--> sample_balanced_batch__step_2"
+  - "sample_balanced_batch__step_2 --(starts → s)--> sample_balanced_batch__step_3"
+global_state:
+  chunks:
+    writes:
+      - "sample_balanced_batch__step_3: write chunks"
+    reads:
+      - "sample_balanced_batch__step_3: read chunks"
+      - "sample_balanced_batch__step_4: read chunks"

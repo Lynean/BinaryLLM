@@ -1,0 +1,49 @@
+{
+  "corpus_file": "C:\\Leisure\\BinaryLLM\\dataset\\bitllm_corpus.bin",
+  "total_bytes": 22682030,
+  "total_bits": 181456240,
+  "overall_entropy_bits_per_byte": 5.131,
+  "framing": {
+    "youtube": "0xA1",
+    "github": "0xA2",
+    "local_code": "0xA3",
+    "embedded_c": "0xA4",
+    "musescore": "0xA5",
+    "image_rgb": "0xA6"
+  },
+  "eof_marker": "0xFF",
+  "domains": {
+    "youtube": {
+      "docs": 385,
+      "bytes": 7976824,
+      "entropy": 4.367
+    },
+    "github": {
+      "repos": 14,
+      "files": 661,
+      "bytes": 3989861,
+      "entropy": 5.051
+    },
+    "local_code": {
+      "files": 3053,
+      "bytes": 3696656,
+      "entropy": 5.429
+    },
+    "embedded_c": {
+      "files": 150,
+      "bytes": 2497314,
+      "entropy": 5.528
+    },
+    "musescore": {
+      "scores": 7,
+      "bytes": 1908375,
+      "entropy": 4.157
+    },
+    "image_rgb": {
+      "images": 1500,
+      "resolution": "24x24x3",
+      "bytes": 2613000,
+      "entropy": 7.898
+    }
+  }
+}

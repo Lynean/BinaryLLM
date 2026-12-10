@@ -1,0 +1,18 @@
+subsystem: BitConvEncoder
+loc: "train_colab_v3.py:L79-L84"
+desc: "Compresses raw bitstreams (B, L) into patch embeddings (B, P, D) via strided 1D Conv + CausalConv1d."
+blocks:
+  lib_nn_Embedding:
+    loc: "torch.nn:L81-L81"
+    desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
+  lib_nn_Conv1d:
+    loc: "torch.nn:L65-L65"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.
+  CausalConv1d:
+    loc: "train_colab_v3.py:L62-L65"
+    subsystem: subsystems/CausalConv1d.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "1D Causal Convolution using strict left-only zero padding (K-1, 0)."
+  lib_nn_LayerNorm:
+    loc: "torch.nn:L84-L84"
+    desc: Applies Layer Normalization over a mini-batch of inputs.

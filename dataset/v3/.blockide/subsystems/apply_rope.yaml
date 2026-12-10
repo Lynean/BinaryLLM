@@ -1,0 +1,8 @@
+subsystem: apply_rope
+loc: "train_colab_v3.py:L49-L55"
+desc: "Applies Rotary Positional Embedding (RoPE) to a query or key tensor of shape (B, H, P, d_head)."
+blocks:
+  apply_rope__step_1:
+    loc: "train_colab_v3.py:L50-L54"
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Inline statements (L50-L54) inside apply_rope().

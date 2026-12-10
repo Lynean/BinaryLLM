@@ -1,0 +1,18 @@
+subsystem: generate_domain_text
+loc: "train_colab.py:L235-L237"
+desc: Steers BitLLM with a 1-byte domain header (0xA1..0xA5) and UTF-8 prompt to generate text or code.
+blocks:
+  generate_raw_bytes:
+    loc: "train_colab.py:L209-L223"
+    subsystem: subsystems/generate_raw_bytes.yaml
+    group: "Inference | Omni-Modal Generation"
+    desc: Autoregressively generates raw bytes bit-by-bit from an arbitrary binary prompt with temperature sampling.
+    cells:
+      - "1 [L210-L214]: Unpack prompt bytes into bit sequence tensor"
+      - "2 [L215-L223]: Autoregressively pad to patch boundary and sample one bit per step"
+  generate_domain_text__step_1:
+    loc: "train_colab.py:L237-L237"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L237-L237) inside generate_domain_text().
+wires:
+  - "generate_raw_bytes --(generated_bytes → out)--> generate_domain_text__step_1"

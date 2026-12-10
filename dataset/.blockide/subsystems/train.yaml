@@ -1,0 +1,95 @@
+subsystem: train
+loc: "train_colab.py:L265-L322"
+desc: "Main Colab GPU training loop for 27M-param Omni-Modal BitLLM on 94MB 9-domain mega corpus with mixed precision, periodic checkpointing, and multi-domain rollout sampling."
+constants: ["CORPUS_PATH='bitllm_mega_corpus.bin'", "CKPT_PATH='bitllm_omni_27m.pt'", RESUME=False]
+cells:
+  - "1 [L266-L277]: Memory-map 94MB mega corpus, initialize 27M BitLLM, and optionally resume checkpoint"
+  - "2 [L279-L283]: Setup AdamW optimizer, cosine LR schedule, and AMP GradScaler"
+  - "3 [L285-L311]: Run mixed-precision training loop with periodic validation and checkpointing"
+  - "4 [L313-L322]: Save final checkpoint and run multi-domain generation previews"
+blocks:
+  train__step_1:
+    loc: "train_colab.py:L267-L268"
+    desc: Inline statements (L267-L268) inside train().
+    constants: ["CORPUS_PATH='bitllm_mega_corpus.bin'"]
+  BitLLM:
+    loc: "train_colab.py:L152-L161"
+    subsystem: subsystems/BitLLM.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Full 15.7M-parameter Omni-Modal Hierarchical BitLLM (Conv Encoder + Global Transformer + Local Bit Decoder).
+  train__step_2:
+    loc: "train_colab.py:L273-L274"
+    desc: Inline statements (L273-L274) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_27m.pt'"]
+  train__step_3:
+    loc: "train_colab.py:L276-L287"
+    desc: Inline statements (L276-L287) inside train().
+  train__cell_2:
+    loc: "train_colab.py:L279-L283"
+    desc: "Inline @cell inside train()."
+  sample_batch:
+    loc: "train_colab.py:L193-L197"
+    subsystem: subsystems/sample_batch.yaml
+    group: "Data Pipeline | Memory-Mapped Sampling"
+    desc: Randomly slices a batch of byte windows from the memory-mapped corpus and unpacks them into 0/1 bit tensors.
+  train__step_4:
+    loc: "train_colab.py:L290-L290"
+    desc: Inline statements (L290-L290) inside train().
+  train__step_5:
+    loc: "train_colab.py:L293-L298"
+    desc: Inline statements (L293-L298) inside train().
+  train__step_6:
+    loc: "train_colab.py:L302-L302"
+    desc: Inline statements (L302-L302) inside train().
+  train__step_7:
+    loc: "train_colab.py:L305-L307"
+    desc: Inline statements (L305-L307) inside train().
+  train__step_8:
+    loc: "train_colab.py:L311-L311"
+    desc: Inline statements (L311-L311) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_27m.pt'"]
+  train__step_9:
+    loc: "train_colab.py:L314-L321"
+    desc: Inline statements (L314-L321) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_27m.pt'"]
+  generate_color_image:
+    loc: "train_colab.py:L248-L254"
+    subsystem: subsystems/generate_color_image.yaml
+    group: "Inference | Omni-Modal Generation"
+    desc: Steers BitLLM with header 0xA6 to generate a 24x24 RGB color image bit-by-bit and save it as PNG.
+wires:
+  - "train__step_1 --(data → data)--> train__step_3"
+  - "train__step_1 --(split → split)--> train__step_3"
+  - "train__step_1 --(data → byte_memmap)--> sample_batch"
+  - "train__step_1 --(split → split_end)--> sample_batch"
+  - "train__cell_2 --(scaler → scaler)--> train__step_5"
+  - "train__cell_2 --(sched → sched)--> train__step_5"
+  - "train__step_1 --(split → split_start)--> sample_batch"
+  - "sample_batch --(batch_bits → vlosses)--> train__step_7"
+global_state:
+  model:
+    writes:
+      - "train__step_2: write model"
+    reads:
+      - "train__step_2: read model"
+      - "train__step_3: read model"
+      - "train__cell_2: read model"
+      - "train__step_5: read model"
+      - "train__step_6: read model"
+      - "train__step_7: read model"
+      - "train__step_8: read model"
+      - "train__step_9: read model"
+      - "generate_color_image: read model"
+  opt:
+    writes:
+      - "train__step_4: write opt"
+    reads:
+      - "train__step_4: read opt"
+      - "train__step_5: read opt"
+  DEVICE:
+    writes:
+      - "train__step_3: write DEVICE"
+      - "train__cell_2: write DEVICE"
+    reads:
+      - "train__step_2: read DEVICE"
+      - "sample_batch: read DEVICE"

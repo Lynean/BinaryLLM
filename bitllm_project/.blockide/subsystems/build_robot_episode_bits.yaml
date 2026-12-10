@@ -1,0 +1,9 @@
+subsystem: build_robot_episode_bits
+loc: "bitllm.py:L65-L78"
+desc: Encodes one 256-bit Binary VLA robotics episode (1 Sensor packet + 7 MCP Action packets).
+constants: [SENSOR_HDR=224, ACTION_HDR=240, OP_MOVE=1, OP_OPEN=2, OP_CLOSE=3, OP_LIFT=4, OP_DONE=5, "WEIGHT_TO_FORCE={1: 40, 2: 80, 3: 120}"]
+blocks:
+  bytes_to_bits:
+    loc: "bitllm.py:L34-L38"
+    group: "Data Pipeline | Bit & Packet Encoding"
+    desc: Converts a list of byte integers (0..255) into a flat MSB-first list of 0/1 bits.

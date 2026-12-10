@@ -1,0 +1,29 @@
+subsystem: TransformerBlock
+loc: "train_colab_v3.py:L136-L146"
+desc: Pre-LayerNorm Transformer block with RoPE Causal Self-Attention and 4x GELU MLP.
+blocks:
+  lib_nn_LayerNorm:
+    loc: "torch.nn:L84-L84"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  RoPECausalSelfAttention:
+    loc: "train_colab_v3.py:L101-L108"
+    subsystem: subsystems/RoPECausalSelfAttention.yaml
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Multi-Head Causal Self-Attention with Rotary Positional Embeddings (RoPE) for clean length generalization.
+  lib_nn_Linear:
+    loc: "torch.nn:L106-L106"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_nn_GELU:
+    loc: "torch.nn:L143-L143"
+    desc: Applies the Gaussian Error Linear Units function.
+  lib_nn_Dropout:
+    loc: "torch.nn:L108-L108"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."
+  lib_nn_Sequential:
+    loc: "torch.nn:L141-L141"
+    desc: A sequential container.
+wires:
+  - "lib_nn_Linear --(_chain_3 → x)--> lib_nn_Sequential"
+  - "lib_nn_GELU --(_chain_4 → arg1)--> lib_nn_Sequential"
+  - "lib_nn_Linear --(_chain_5 → arg2)--> lib_nn_Sequential"
+  - "lib_nn_Dropout --(_chain_6 → arg3)--> lib_nn_Sequential"

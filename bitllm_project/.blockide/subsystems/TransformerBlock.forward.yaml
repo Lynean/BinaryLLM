@@ -1,0 +1,10 @@
+subsystem: TransformerBlock.forward
+loc: "bitllm.py:L201-L206"
+desc: Runs Pre-LN Attention residual and Pre-LN MLP residual.
+blocks:
+  lib_TransformerBlock_ln1:
+    loc: "torch.nn:L202-L202"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  lib_TransformerBlock_ln2:
+    loc: "torch.nn:L204-L204"
+    desc: Applies Layer Normalization over a mini-batch of inputs.

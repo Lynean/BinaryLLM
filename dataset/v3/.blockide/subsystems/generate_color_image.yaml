@@ -1,0 +1,18 @@
+subsystem: generate_color_image
+loc: "train_colab_v3.py:L337-L345"
+desc: "Generates a full 24x24 RGB color image bit-by-bit (1,728 bytes) using RoPE + safe sliding window and saves PNG."
+blocks:
+  generate_raw_bytes:
+    loc: "train_colab_v3.py:L295-L311"
+    subsystem: subsystems/generate_raw_bytes.yaml
+    group: "Inference | Omni-Modal Generation"
+    desc: Autoregressively generates raw bytes bit-by-bit with safe sliding context window capped to trained block_bytes.
+    cells:
+      - "1 [L296-L301]: Unpack prompt bytes into bit sequence tensor"
+      - "2 [L302-L311]: Autoregressively pad to patch boundary and sample one bit per step"
+  generate_color_image__step_1:
+    loc: "train_colab_v3.py:L341-L343"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L341-L343) inside generate_color_image().
+wires:
+  - "generate_raw_bytes --(generated_bytes → pix)--> generate_color_image__step_1"

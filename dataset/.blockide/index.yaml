@@ -1,0 +1,106 @@
+project: train_colab.py
+entry: __main__
+nav: "Read subsystems/<name>.yaml to drill down, then read only the exact file:Lstart-Lend range."
+subsystems:
+  CausalConv1d:
+    loc: "train_colab.py:L30-L33"
+    desc: "1D Causal Convolution using strict left-only zero padding (K-1, 0) to prevent future leakage."
+    file: subsystems/CausalConv1d.yaml
+  CausalConv1d.forward:
+    loc: "train_colab.py:L38-L39"
+    desc: Applies left zero-padding and 1D convolution preserving sequence length.
+    file: subsystems/CausalConv1d.forward.yaml
+  BitConvEncoder:
+    loc: "train_colab.py:L46-L51"
+    desc: "Compresses raw bitstreams (B, L) into patch embeddings (B, P, D) via strided 1D Conv + CausalConv1d."
+    children: [CausalConv1d]
+    file: subsystems/BitConvEncoder.yaml
+  BitConvEncoder.forward:
+    loc: "train_colab.py:L56-L60"
+    desc: "Embeds bits, downsamples by patch_size=16, and mixes local past patches causally."
+    children: [CausalConv1d.forward]
+    file: subsystems/BitConvEncoder.forward.yaml
+  CausalSelfAttention:
+    loc: "train_colab.py:L67-L74"
+    desc: Multi-Head Causal Self-Attention using PyTorch scaled_dot_product_attention(is_causal=True).
+    file: subsystems/CausalSelfAttention.yaml
+  CausalSelfAttention.forward:
+    loc: "train_colab.py:L79-L88"
+    desc: Computes multi-head causal attention over patch embeddings.
+    file: subsystems/CausalSelfAttention.forward.yaml
+  TransformerBlock:
+    loc: "train_colab.py:L95-L105"
+    desc: Pre-LayerNorm Transformer block combining CausalSelfAttention and 4x GELU MLP with residuals.
+    children: [CausalSelfAttention]
+    file: subsystems/TransformerBlock.yaml
+  TransformerBlock.forward:
+    loc: "train_colab.py:L110-L112"
+    desc: Runs Pre-LN Attention residual and Pre-LN MLP residual.
+    children: [CausalSelfAttention.forward]
+    file: subsystems/TransformerBlock.forward.yaml
+  LocalBitDecoder:
+    loc: "train_colab.py:L119-L127"
+    desc: Local causal Transformer that decodes each 16-bit patch into per-bit logits from shifted global context.
+    file: subsystems/LocalBitDecoder.yaml
+  LocalBitDecoder.forward:
+    loc: "train_colab.py:L133-L145"
+    desc: "Predicts bit-level logits (B, L) using right-shifted local bits conditioned on global_cond."
+    children: [TransformerBlock.forward]
+    file: subsystems/LocalBitDecoder.forward.yaml
+  BitLLM:
+    loc: "train_colab.py:L152-L161"
+    desc: Full 15.7M-parameter Omni-Modal Hierarchical BitLLM (Conv Encoder + Global Transformer + Local Bit Decoder).
+    children: [BitConvEncoder, LocalBitDecoder]
+    file: subsystems/BitLLM.yaml
+  BitLLM.forward:
+    loc: "train_colab.py:L167-L181"
+    desc: Runs end-to-end hierarchical bit prediction and optionally computes Binary Cross-Entropy loss.
+    children: [BitConvEncoder.forward, TransformerBlock.forward, LocalBitDecoder.forward]
+    file: subsystems/BitLLM.forward.yaml
+  sample_batch:
+    loc: "train_colab.py:L193-L197"
+    desc: Randomly slices a batch of byte windows from the memory-mapped corpus and unpacks them into 0/1 bit tensors.
+    file: subsystems/sample_batch.yaml
+  generate_raw_bytes:
+    loc: "train_colab.py:L209-L223"
+    desc: Autoregressively generates raw bytes bit-by-bit from an arbitrary binary prompt with temperature sampling.
+    file: subsystems/generate_raw_bytes.yaml
+  generate_domain_text:
+    loc: "train_colab.py:L235-L237"
+    desc: Steers BitLLM with a 1-byte domain header (0xA1..0xA5) and UTF-8 prompt to generate text or code.
+    children: [generate_raw_bytes]
+    file: subsystems/generate_domain_text.yaml
+  generate_color_image:
+    loc: "train_colab.py:L248-L254"
+    desc: Steers BitLLM with header 0xA6 to generate a 24x24 RGB color image bit-by-bit and save it as PNG.
+    children: [generate_raw_bytes]
+    file: subsystems/generate_color_image.yaml
+  train:
+    loc: "train_colab.py:L265-L322"
+    desc: "Main Colab GPU training loop for 27M-param Omni-Modal BitLLM on 94MB 9-domain mega corpus with mixed precision, periodic checkpointing, and multi-domain rollout sampling."
+    children: [BitLLM, sample_batch, generate_color_image]
+    file: subsystems/train.yaml
+  __main__:
+    loc: "train_colab.py:L325-L326"
+    desc: "Top-level script entry point (if __name__ == '__main__')."
+    children: [train]
+    file: subsystems/__main__.yaml
+schemas:
+  CausalConv1d:
+    type: class CausalConv1d
+    fields: [pad, conv]
+  BitConvEncoder:
+    type: class BitConvEncoder
+    fields: [bit_emb, patch_conv, local_causal, norm]
+  CausalSelfAttention:
+    type: class CausalSelfAttention
+    fields: [n_heads, d_head, dropout, qkv_proj, out_proj, resid_drop]
+  TransformerBlock:
+    type: class TransformerBlock
+    fields: [ln1, attn, ln2, mlp]
+  LocalBitDecoder:
+    type: class LocalBitDecoder
+    fields: [patch_size, global_proj, bit_emb, bit_pos, blocks, ln_f, head]
+  BitLLM:
+    type: class BitLLM
+    fields: [patch_size, max_bits, encoder, pos_emb, blocks, ln_f, bos_patch, decoder]

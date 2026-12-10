@@ -1,0 +1,48 @@
+subsystem: BitLLM.forward
+loc: "train_colab.py:L167-L181"
+desc: Runs end-to-end hierarchical bit prediction and optionally computes Binary Cross-Entropy loss.
+cells:
+  - "1 [L168-L174]: Encode bits and run global causal Transformer over patches"
+  - "2 [L175-L181]: Right-shift global states with BOS patch and decode bit logits"
+blocks:
+  BitConvEncoder.forward:
+    loc: "train_colab.py:L56-L60"
+    subsystem: subsystems/BitConvEncoder.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Embeds bits, downsamples by patch_size=16, and mixes local past patches causally."
+  lib_torch_arange:
+    loc: "torch:L140-L140"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_BitLLM_pos_emb:
+    loc: "torch.nn:L171-L171"
+    desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
+  TransformerBlock.forward:
+    loc: "train_colab.py:L110-L112"
+    subsystem: subsystems/TransformerBlock.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Runs Pre-LN Attention residual and Pre-LN MLP residual.
+  lib_BitLLM_ln_f:
+    loc: "torch.nn:L174-L174"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  lib_torch_cat:
+    loc: "torch:L139-L139"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  LocalBitDecoder.forward:
+    loc: "train_colab.py:L133-L145"
+    subsystem: subsystems/LocalBitDecoder.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Predicts bit-level logits (B, L) using right-shifted local bits conditioned on global_cond."
+    cells:
+      - "1 [L134-L141]: Right-shift local bits with BOS token and add global patch conditioning"
+      - "2 [L142-L145]: Run local causal blocks and project to per-bit logits"
+  BitLLM.forward__step_1:
+    loc: "train_colab.py:L181-L181"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L181-L181) inside BitLLM.forward().
+wires:
+  - "lib_torch_arange --(_chain_1 → x)--> lib_BitLLM_pos_emb"
+  - "lib_BitLLM_pos_emb --(x → x)--> TransformerBlock.forward"
+  - "TransformerBlock.forward --(block_out → x (feedback))--> TransformerBlock.forward (feedback)"
+  - "TransformerBlock.forward --(block_out → x)--> lib_BitLLM_ln_f"
+  - "lib_torch_cat --(g_cond → global_cond)--> LocalBitDecoder.forward"
+  - "LocalBitDecoder.forward --(logits → logits)--> BitLLM.forward__step_1"

@@ -1,0 +1,92 @@
+subsystem: train
+loc: "train_colab_v3.py:L355-L412"
+desc: "Trains the ~27M-param RoPE Omni-Modal BitLLM v3 with Domain-Balanced Sampling (25% Text, 30% Code, 25% RGB, 20% Music) and runs 4-domain rollout previews."
+constants: ["CKPT_PATH='bitllm_omni_v3_rope.pt'", RESUME=False, USE_CIFAR10=True, CIFAR_COUNT=20000]
+cells:
+  - "1 [L356-L365]: Load 4 domain shards + optional CIFAR-10 RGB images and initialize RoPE BitLLM"
+  - "2 [L367-L371]: Setup AdamW optimizer, cosine LR schedule, and AMP GradScaler"
+  - "3 [L373-L399]: Run domain-balanced mixed-precision training loop with periodic validation"
+  - "4 [L401-L412]: Save final checkpoint and run 4-domain rollout previews (Chat, Code, Music, RGB Image)"
+blocks:
+  load_domain_shards:
+    loc: "train_colab_v3.py:L236-L259"
+    subsystem: subsystems/load_domain_shards.yaml
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: "Loads the 4 domain shards (text_qa, code, music, images_rgb) and optionally appends 20K CIFAR-10 24x24 RGB images on Colab."
+  BitLLM:
+    loc: "train_colab_v3.py:L197-L207"
+    subsystem: subsystems/BitLLM.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Full ~27M-parameter RoPE Omni-Modal BitLLM supporting Text, Code, Music, and Colored RGB Images."
+  train__step_1:
+    loc: "train_colab_v3.py:L362-L363"
+    desc: Inline statements (L362-L363) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_v3_rope.pt'"]
+  train__step_2:
+    loc: "train_colab_v3.py:L365-L375"
+    desc: Inline statements (L365-L375) inside train().
+  train__cell_2:
+    loc: "train_colab_v3.py:L367-L371"
+    desc: "Inline @cell inside train()."
+  sample_balanced_batch:
+    loc: "train_colab_v3.py:L269-L282"
+    subsystem: subsystems/sample_balanced_batch.yaml
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: "Samples a domain-balanced batch (25% Text/Q&A, 30% Code, 25% RGB Images, 20% Music) and unpacks to 0/1 bits."
+  train__step_3:
+    loc: "train_colab_v3.py:L378-L378"
+    desc: Inline statements (L378-L378) inside train().
+  train__step_4:
+    loc: "train_colab_v3.py:L381-L386"
+    desc: Inline statements (L381-L386) inside train().
+  train__step_5:
+    loc: "train_colab_v3.py:L390-L390"
+    desc: Inline statements (L390-L390) inside train().
+  train__step_6:
+    loc: "train_colab_v3.py:L393-L395"
+    desc: Inline statements (L393-L395) inside train().
+  train__step_7:
+    loc: "train_colab_v3.py:L399-L399"
+    desc: Inline statements (L399-L399) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_v3_rope.pt'"]
+  train__step_8:
+    loc: "train_colab_v3.py:L402-L409"
+    desc: Inline statements (L402-L409) inside train().
+    constants: ["CKPT_PATH='bitllm_omni_v3_rope.pt'"]
+  generate_color_image:
+    loc: "train_colab_v3.py:L337-L345"
+    subsystem: subsystems/generate_color_image.yaml
+    group: "Inference | Omni-Modal Generation"
+    desc: "Generates a full 24x24 RGB color image bit-by-bit (1,728 bytes) using RoPE + safe sliding window and saves PNG."
+wires:
+  - "load_domain_shards --(shards → shards)--> sample_balanced_batch"
+  - "train__cell_2 --(scaler → scaler)--> train__step_4"
+  - "train__cell_2 --(sched → sched)--> train__step_4"
+  - "sample_balanced_batch --(batch_bits → vlosses)--> train__step_6"
+global_state:
+  model:
+    writes:
+      - "train__step_1: write model"
+    reads:
+      - "train__step_1: read model"
+      - "train__step_2: read model"
+      - "train__cell_2: read model"
+      - "train__step_4: read model"
+      - "train__step_5: read model"
+      - "train__step_6: read model"
+      - "train__step_7: read model"
+      - "train__step_8: read model"
+      - "generate_color_image: read model"
+  opt:
+    writes:
+      - "train__step_3: write opt"
+    reads:
+      - "train__step_3: read opt"
+      - "train__step_4: read opt"
+  DEVICE:
+    writes:
+      - "train__step_2: write DEVICE"
+      - "train__cell_2: write DEVICE"
+    reads:
+      - "train__step_1: read DEVICE"
+      - "sample_balanced_batch: read DEVICE"

@@ -1,0 +1,11 @@
+subsystem: CausalConv1d
+loc: "train_colab_v3.py:L62-L65"
+desc: "1D Causal Convolution using strict left-only zero padding (K-1, 0)."
+blocks:
+  CausalConv1d__step_1:
+    loc: "train_colab_v3.py:L64-L64"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L64-L64) inside CausalConv1d().
+  lib_nn_Conv1d:
+    loc: "torch.nn:L65-L65"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.

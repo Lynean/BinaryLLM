@@ -1,0 +1,17 @@
+subsystem: __main__
+loc: "bitllm.py:L525-L528"
+desc: "Top-level script entry point (if __name__ == '__main__')."
+blocks:
+  run_bitllm_pipeline:
+    loc: "bitllm.py:L480-L522"
+    subsystem: subsystems/run_bitllm_pipeline.yaml
+    desc: "End-to-end BitLLM Robotics Binary VLA pipeline: generate dataset, build model, verify causality, train, and run sensor-only rollout."
+    cells:
+      - "1 [L487-L496]: Prepare Binary VLA dataset and BitLLM model"
+      - "2 [L498-L500]: Verify strict bit-level causality before training"
+      - "3 [L502-L507]: Run training loop over Binary VLA dataset"
+      - "4 [L509-L522]: Run sensor-only autoregressive rollout and decode MCP packets"
+global_state:
+  TRAIN_HISTORY:
+    writes:
+      - "run_bitllm_pipeline: write TRAIN_HISTORY"

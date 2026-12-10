@@ -1,0 +1,21 @@
+subsystem: generate_raw_bytes
+loc: "train_colab.py:L209-L223"
+desc: Autoregressively generates raw bytes bit-by-bit from an arbitrary binary prompt with temperature sampling.
+cells:
+  - "1 [L210-L214]: Unpack prompt bytes into bit sequence tensor"
+  - "2 [L215-L223]: Autoregressively pad to patch boundary and sample one bit per step"
+blocks:
+  generate_raw_bytes__step_1:
+    loc: "train_colab.py:L211-L213"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L211-L213) inside generate_raw_bytes().
+  generate_raw_bytes__step_2:
+    loc: "train_colab.py:L217-L222"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L217-L222) inside generate_raw_bytes().
+  generate_raw_bytes__step_3:
+    loc: "train_colab.py:L223-L223"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L223-L223) inside generate_raw_bytes().
+wires:
+  - "generate_raw_bytes__step_1 --(seq → seq)--> generate_raw_bytes__step_3"

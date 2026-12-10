@@ -1,0 +1,8 @@
+subsystem: sample_batch
+loc: "train_colab.py:L193-L197"
+desc: Randomly slices a batch of byte windows from the memory-mapped corpus and unpacks them into 0/1 bit tensors.
+blocks:
+  sample_batch__step_1:
+    loc: "train_colab.py:L194-L197"
+    group: "Data Pipeline | Memory-Mapped Sampling"
+    desc: Inline statements (L194-L197) inside sample_batch().

@@ -1,0 +1,29 @@
+subsystem: TransformerBlock
+loc: "train_colab.py:L95-L105"
+desc: Pre-LayerNorm Transformer block combining CausalSelfAttention and 4x GELU MLP with residuals.
+blocks:
+  lib_nn_LayerNorm:
+    loc: "torch.nn:L51-L51"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  CausalSelfAttention:
+    loc: "train_colab.py:L67-L74"
+    subsystem: subsystems/CausalSelfAttention.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Multi-Head Causal Self-Attention using PyTorch scaled_dot_product_attention(is_causal=True).
+  lib_nn_Linear:
+    loc: "torch.nn:L72-L72"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_nn_GELU:
+    loc: "torch.nn:L102-L102"
+    desc: Applies the Gaussian Error Linear Units function.
+  lib_nn_Dropout:
+    loc: "torch.nn:L74-L74"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."
+  lib_nn_Sequential:
+    loc: "torch.nn:L100-L100"
+    desc: A sequential container.
+wires:
+  - "lib_nn_Linear --(_chain_3 → x)--> lib_nn_Sequential"
+  - "lib_nn_GELU --(_chain_4 → arg1)--> lib_nn_Sequential"
+  - "lib_nn_Linear --(_chain_5 → arg2)--> lib_nn_Sequential"
+  - "lib_nn_Dropout --(_chain_6 → arg3)--> lib_nn_Sequential"

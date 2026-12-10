@@ -1,0 +1,16 @@
+subsystem: LocalBitDecoder
+loc: "train_colab.py:L119-L127"
+desc: Local causal Transformer that decodes each 16-bit patch into per-bit logits from shifted global context.
+blocks:
+  lib_nn_Linear:
+    loc: "torch.nn:L72-L72"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_nn_Embedding:
+    loc: "torch.nn:L48-L48"
+    desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
+  lib_nn_ModuleList:
+    loc: "torch.nn:L125-L125"
+    desc: Holds submodules in a list.
+  lib_nn_LayerNorm:
+    loc: "torch.nn:L51-L51"
+    desc: Applies Layer Normalization over a mini-batch of inputs.

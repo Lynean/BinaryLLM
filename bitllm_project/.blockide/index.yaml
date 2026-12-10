@@ -1,0 +1,107 @@
+project: bitllm_project
+entry: __main__
+nav: "Read subsystems/<name>.yaml to drill down, then read only the exact file:Lstart-Lend range."
+subsystems:
+  build_robot_episode_bits:
+    loc: "bitllm.py:L65-L78"
+    desc: Encodes one 256-bit Binary VLA robotics episode (1 Sensor packet + 7 MCP Action packets).
+    file: subsystems/build_robot_episode_bits.yaml
+  make_bit_dataset:
+    loc: "bitllm.py:L88-L102"
+    desc: Generates a batch of synthetic Binary VLA robotics episodes and an action-only loss mask.
+    children: [build_robot_episode_bits]
+    file: subsystems/make_bit_dataset.yaml
+  CausalConv1d.forward:
+    loc: "bitllm.py:L117-L120"
+    desc: Applies left zero-padding and 1D convolution preserving sequence length.
+    file: subsystems/CausalConv1d.forward.yaml
+  BitConvEncoder.forward:
+    loc: "bitllm.py:L138-L143"
+    desc: "Embeds bits, downsamples by patch_size, and mixes local past patches causally."
+    file: subsystems/BitConvEncoder.forward.yaml
+  CausalSelfAttention.forward:
+    loc: "bitllm.py:L163-L179"
+    desc: Computes multi-head causal attention over patch embeddings.
+    file: subsystems/CausalSelfAttention.forward.yaml
+  TransformerBlock.forward:
+    loc: "bitllm.py:L201-L206"
+    desc: Runs Pre-LN Attention residual and Pre-LN MLP residual.
+    file: subsystems/TransformerBlock.forward.yaml
+  PatchTransformerBackbone.forward:
+    loc: "bitllm.py:L227-L235"
+    desc: Adds positional embeddings and runs stacked TransformerBlocks.
+    file: subsystems/PatchTransformerBackbone.forward.yaml
+  LocalBitDecoder.forward:
+    loc: "bitllm.py:L259-L274"
+    desc: "Predicts bit-level logits (B, L) using right-shifted local bits conditioned on global_cond."
+    file: subsystems/LocalBitDecoder.forward.yaml
+  BitLLM.forward:
+    loc: "bitllm.py:L316-L326"
+    desc: Runs end-to-end hierarchical bit prediction with Double Right-Shift strict causality.
+    file: subsystems/BitLLM.forward.yaml
+  train_bitllm_step:
+    loc: "bitllm.py:L379-L390"
+    desc: Executes one AdamW gradient step on a batch of bitstreams and logs metrics to TRAIN_HISTORY.
+    children: [BitLLM.forward]
+    file: subsystems/train_bitllm_step.yaml
+  generate_bits:
+    loc: "bitllm.py:L401-L419"
+    desc: Autoregressively generates new 0/1 bits one at a time conditioned on a bit prompt.
+    children: [BitLLM.forward]
+    file: subsystems/generate_bits.yaml
+  decode_mcp_packets:
+    loc: "bitllm.py:L429-L447"
+    desc: Decodes a 256-bit VLA bitstream into structured Sensor and MCP Action packet dicts with validity stats.
+    file: subsystems/decode_mcp_packets.yaml
+  verify_bit_causality:
+    loc: "bitllm.py:L457-L467"
+    desc: Verifies strict bit-level causality by flipping bit flip_idx and checking past logits 0..flip_idx remain identical.
+    children: [BitLLM.forward]
+    file: subsystems/verify_bit_causality.yaml
+  run_bitllm_pipeline:
+    loc: "bitllm.py:L480-L522"
+    desc: "End-to-end BitLLM Robotics Binary VLA pipeline: generate dataset, build model, verify causality, train, and run sensor-only rollout."
+    children: [make_bit_dataset, build_robot_episode_bits, verify_bit_causality, train_bitllm_step, generate_bits, decode_mcp_packets]
+    file: subsystems/run_bitllm_pipeline.yaml
+  __main__:
+    loc: "bitllm.py:L525-L528"
+    desc: "Top-level script entry point (if __name__ == '__main__')."
+    children: [run_bitllm_pipeline]
+    file: subsystems/__main__.yaml
+schemas:
+  CausalConv1d:
+    type: class CausalConv1d
+    fields: [pad, conv]
+  BitConvEncoder:
+    type: class BitConvEncoder
+    fields: [patch_size, bit_emb, patch_conv, local_causal_conv, norm]
+  CausalSelfAttention:
+    type: class CausalSelfAttention
+    fields: [n_heads, d_head, dropout, qkv_proj, out_proj, resid_drop]
+  TransformerBlock:
+    type: class TransformerBlock
+    fields: [ln1, attn, ln2, mlp]
+  PatchTransformerBackbone:
+    type: class PatchTransformerBackbone
+    fields: [max_patches, pos_emb, drop, blocks, ln_f]
+  LocalBitDecoder:
+    type: class LocalBitDecoder
+    fields: [patch_size, global_proj, bit_emb, bit_pos_emb, blocks, ln_f, head]
+  BitLLM:
+    type: class BitLLM
+    fields: [patch_size, max_bits, encoder, backbone, bos_patch, decoder]
+  dataset_bundle:
+    type: dict (dataset_bundle)
+    fields: [train_bits, action_mask]
+  model_bundle:
+    type: dict (model_bundle)
+    fields: [model, optimizer, n_params]
+  loss_metrics:
+    type: dict (loss_metrics)
+    fields: [loss, bpb]
+  decoded_report:
+    type: dict (decoded_report)
+    fields: [sensor, actions, validity_pct]
+  pipeline_report:
+    type: dict (pipeline_report)
+    fields: [n_params, causality_ok, final_bpb, history_len, validity_pct, decoded_report]

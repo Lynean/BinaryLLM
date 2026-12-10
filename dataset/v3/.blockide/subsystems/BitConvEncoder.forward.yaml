@@ -1,0 +1,25 @@
+subsystem: BitConvEncoder.forward
+loc: "train_colab_v3.py:L89-L94"
+desc: "Embeds bits, downsamples by patch_size=16, and mixes local past patches causally."
+blocks:
+  lib_BitConvEncoder_bit_emb:
+    loc: "torch.nn:L90-L90"
+    desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
+  lib_BitConvEncoder_patch_conv:
+    loc: "torch.nn:L91-L91"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.
+  lib_F_gelu:
+    loc: "torch.nn.functional:L91-L91"
+    desc: "gelu(input, approximate = 'none') -> Tensor"
+  CausalConv1d.forward:
+    loc: "train_colab_v3.py:L70-L72"
+    subsystem: subsystems/CausalConv1d.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Applies left zero-padding and 1D convolution preserving sequence length.
+  lib_BitConvEncoder_norm:
+    loc: "torch.nn:L93-L93"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+wires:
+  - "lib_BitConvEncoder_bit_emb --(x → x)--> lib_BitConvEncoder_patch_conv"
+  - "lib_BitConvEncoder_patch_conv --(_chain_1 → x)--> lib_F_gelu"
+  - "lib_F_gelu --(x → x)--> CausalConv1d.forward"

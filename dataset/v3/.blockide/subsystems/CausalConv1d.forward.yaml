@@ -1,0 +1,12 @@
+subsystem: CausalConv1d.forward
+loc: "train_colab_v3.py:L70-L72"
+desc: Applies left zero-padding and 1D convolution preserving sequence length.
+blocks:
+  lib_F_pad:
+    loc: "torch.nn.functional:L71-L71"
+    desc: "pad(input, pad, mode=\"constant\", value=None) -> Tensor"
+  lib_CausalConv1d_conv:
+    loc: "torch.nn:L71-L71"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.
+wires:
+  - "lib_F_pad --(_chain_0 → x)--> lib_CausalConv1d_conv"

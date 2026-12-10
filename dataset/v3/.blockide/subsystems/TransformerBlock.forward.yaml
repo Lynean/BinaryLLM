@@ -1,0 +1,25 @@
+subsystem: TransformerBlock.forward
+loc: "train_colab_v3.py:L153-L156"
+desc: Runs Pre-LN RoPE Attention residual and Pre-LN MLP residual.
+blocks:
+  lib_TransformerBlock_ln1:
+    loc: "torch.nn:L154-L154"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  RoPECausalSelfAttention.forward:
+    loc: "train_colab_v3.py:L115-L129"
+    subsystem: subsystems/RoPECausalSelfAttention.forward.yaml
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Computes RoPE-rotated multi-head causal attention over patch embeddings.
+    cells:
+      - "1 [L116-L125]: Project and reshape input into multi-head Q, K, V"
+      - "2 [L126-L129]: Run causal scaled dot-product attention and project output"
+  lib_TransformerBlock_ln2:
+    loc: "torch.nn:L155-L155"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  lib_TransformerBlock_mlp:
+    loc: "torch.nn:L155-L155"
+    desc: A sequential container.
+wires:
+  - "lib_TransformerBlock_ln1 --(_chain_0 → x)--> RoPECausalSelfAttention.forward"
+  - "RoPECausalSelfAttention.forward --(attn_out → x)--> lib_TransformerBlock_ln2"
+  - "lib_TransformerBlock_ln2 --(_chain_2 → x)--> lib_TransformerBlock_mlp"

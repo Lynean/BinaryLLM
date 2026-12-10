@@ -1,0 +1,11 @@
+subsystem: verify_bit_causality
+loc: "bitllm.py:L457-L467"
+desc: Verifies strict bit-level causality by flipping bit flip_idx and checking past logits 0..flip_idx remain identical.
+blocks:
+  BitLLM.forward:
+    loc: "bitllm.py:L316-L326"
+    subsystem: subsystems/BitLLM.forward.yaml
+    desc: Runs end-to-end hierarchical bit prediction with Double Right-Shift strict causality.
+    cells:
+      - "1 [L317-L321]: Encode raw bits into global contextualized patch states"
+      - "2 [L322-L326]: Right-shift global states with BOS patch and decode bit logits"

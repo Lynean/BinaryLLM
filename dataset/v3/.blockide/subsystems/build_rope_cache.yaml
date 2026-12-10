@@ -1,0 +1,8 @@
+subsystem: build_rope_cache
+loc: "train_colab_v3.py:L32-L39"
+desc: Precomputes cosine and sine Rotary Positional Embedding (RoPE) tables for arbitrary sequence lengths.
+blocks:
+  build_rope_cache__step_1:
+    loc: "train_colab_v3.py:L33-L38"
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Inline statements (L33-L38) inside build_rope_cache().

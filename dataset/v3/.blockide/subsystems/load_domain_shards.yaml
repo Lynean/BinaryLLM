@@ -1,0 +1,26 @@
+subsystem: load_domain_shards
+loc: "train_colab_v3.py:L236-L259"
+desc: "Loads the 4 domain shards (text_qa, code, music, images_rgb) and optionally appends 20K CIFAR-10 24x24 RGB images on Colab."
+blocks:
+  load_domain_shards__step_1:
+    loc: "train_colab_v3.py:L239-L240"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L239-L240) inside load_domain_shards().
+  load_domain_shards__step_2:
+    loc: "train_colab_v3.py:L246-L249"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L246-L249) inside load_domain_shards().
+  load_domain_shards__step_3:
+    loc: "train_colab_v3.py:L251-L254"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L251-L254) inside load_domain_shards().
+  load_domain_shards__step_4:
+    loc: "train_colab_v3.py:L255-L256"
+    group: "Data Pipeline | Domain-Balanced Shards"
+    desc: Inline statements (L255-L256) inside load_domain_shards().
+wires:
+  - "load_domain_shards__step_2 --(ds → ds)--> load_domain_shards__step_3"
+  - "load_domain_shards__step_2 --(prefix → prefix)--> load_domain_shards__step_3"
+  - "load_domain_shards__step_2 --(buf → buf)--> load_domain_shards__step_3"
+  - "load_domain_shards__step_2 --(eof → eof)--> load_domain_shards__step_3"
+  - "load_domain_shards__step_2 --(buf → buf)--> load_domain_shards__step_4"

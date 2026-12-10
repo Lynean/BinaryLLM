@@ -1,0 +1,22 @@
+{
+  "text_qa": {
+    "file": "C:\\Leisure\\BinaryLLM\\dataset\\v3\\text_qa.bin",
+    "records": 72452,
+    "mb": 73.01
+  },
+  "code": {
+    "file": "C:\\Leisure\\BinaryLLM\\dataset\\v3\\code.bin",
+    "records": 48693,
+    "mb": 28.46
+  },
+  "music": {
+    "file": "C:\\Leisure\\BinaryLLM\\dataset\\v3\\music.bin",
+    "records": 40162,
+    "mb": 13.91
+  },
+  "images_rgb": {
+    "file": "C:\\Leisure\\BinaryLLM\\dataset\\v3\\images_rgb.bin",
+    "records": 1500,
+    "mb": 2.61
+  }
+}

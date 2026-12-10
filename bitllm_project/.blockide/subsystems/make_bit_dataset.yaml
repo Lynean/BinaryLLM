@@ -1,0 +1,10 @@
+subsystem: make_bit_dataset
+loc: "bitllm.py:L88-L102"
+desc: Generates a batch of synthetic Binary VLA robotics episodes and an action-only loss mask.
+blocks:
+  build_robot_episode_bits:
+    loc: "bitllm.py:L65-L78"
+    subsystem: subsystems/build_robot_episode_bits.yaml
+    group: "Data Pipeline | Bit & Packet Encoding"
+    desc: Encodes one 256-bit Binary VLA robotics episode (1 Sensor packet + 7 MCP Action packets).
+    constants: [SENSOR_HDR=224, ACTION_HDR=240, OP_MOVE=1, OP_OPEN=2, OP_CLOSE=3, OP_LIFT=4, OP_DONE=5, "WEIGHT_TO_FORCE={1: 40, 2: 80, 3: 120}"]

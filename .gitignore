@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Large binary datasets, raw downloads, and model checkpoints
+dataset/*.bin
+dataset/v3/*.bin
+dataset/raw/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Separate local tools / agent config
+block_ide_poc/
+.agents/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

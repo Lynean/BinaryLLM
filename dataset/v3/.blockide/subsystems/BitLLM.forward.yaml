@@ -1,0 +1,48 @@
+subsystem: BitLLM.forward
+loc: "train_colab_v3.py:L213-L227"
+desc: Runs RoPE global Transformer and local bit decoder with Double Right-Shift causality.
+cells:
+  - "1 [L214-L220]: Encode bits and run RoPE global causal Transformer over patches"
+  - "2 [L221-L227]: Right-shift global states with BOS patch and decode bit logits"
+blocks:
+  BitConvEncoder.forward:
+    loc: "train_colab_v3.py:L89-L94"
+    subsystem: subsystems/BitConvEncoder.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Embeds bits, downsamples by patch_size=16, and mixes local past patches causally."
+  build_rope_cache:
+    loc: "train_colab_v3.py:L32-L39"
+    subsystem: subsystems/build_rope_cache.yaml
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Precomputes cosine and sine Rotary Positional Embedding (RoPE) tables for arbitrary sequence lengths.
+  TransformerBlock.forward:
+    loc: "train_colab_v3.py:L153-L156"
+    subsystem: subsystems/TransformerBlock.forward.yaml
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Runs Pre-LN RoPE Attention residual and Pre-LN MLP residual.
+  lib_BitLLM_ln_f:
+    loc: "torch.nn:L220-L220"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  lib_torch_cat:
+    loc: "torch:L183-L183"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  LocalBitDecoder.forward:
+    loc: "train_colab_v3.py:L177-L190"
+    subsystem: subsystems/LocalBitDecoder.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: "Predicts per-bit logits (B, L) using right-shifted local bits conditioned on global_cond."
+    cells:
+      - "1 [L178-L185]: Right-shift local bits with BOS token and add global patch conditioning"
+      - "2 [L186-L190]: Run local causal blocks and project to per-bit logits"
+  BitLLM.forward__step_1:
+    loc: "train_colab_v3.py:L227-L227"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L227-L227) inside BitLLM.forward().
+wires:
+  - "BitConvEncoder.forward --(patch_embs → x)--> TransformerBlock.forward"
+  - "build_rope_cache --(rope_tables → cos)--> TransformerBlock.forward"
+  - "build_rope_cache --(sin → sin)--> TransformerBlock.forward"
+  - "TransformerBlock.forward --(block_out → x (feedback))--> TransformerBlock.forward (feedback)"
+  - "TransformerBlock.forward --(block_out → x)--> lib_BitLLM_ln_f"
+  - "lib_torch_cat --(g_cond → global_cond)--> LocalBitDecoder.forward"
+  - "LocalBitDecoder.forward --(logits → logits)--> BitLLM.forward__step_1"

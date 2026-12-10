@@ -1,0 +1,19 @@
+subsystem: LocalBitDecoder.forward
+loc: "bitllm.py:L259-L274"
+desc: "Predicts bit-level logits (B, L) using right-shifted local bits conditioned on global_cond."
+cells:
+  - "1 [L260-L268]: Right-shift local bits with BOS token and fuse global patch conditioning"
+  - "2 [L269-L274]: Run local causal blocks and project to per-bit logits"
+blocks:
+  lib_torch_full:
+    loc: "torch:L264-L264"
+    desc: "full(size, fill_value, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_torch_cat:
+    loc: "torch:L265-L265"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  lib_torch_arange:
+    loc: "torch:L230-L230"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  LocalBitDecoder.forward__cell_2:
+    loc: "bitllm.py:L269-L274"
+    desc: "Inline @cell inside LocalBitDecoder.forward()."

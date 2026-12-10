@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BitLLM Lab — Bước 8: Universal File Mode (.py / .exe / ELF)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #182245;
+      --border: #263466;
+      --text: #e8eefc;
+      --muted: #9aa8d0;
+      --accent: #60a5fa;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --purple: #a78bfa;
+      --bit0: #38bdf8;
+      --bit1: #f472b6;
+      --code-bg: #070b16;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #162147 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      background: rgba(11, 16, 32, 0.9);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--bit1));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-family: monospace;
+      color: #070b16;
+      font-size: 15px;
+    }
+    .brand h1 { font-size: 18px; margin: 0; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 0 0 22px 0; }
+
+    .stepper { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(18, 25, 51, 0.55);
+      transition: all 0.2s ease;
+    }
+    .step-item.clickable { cursor: pointer; }
+    .step-item.clickable:hover { border-color: var(--accent); background: rgba(24, 34, 69, 0.85); }
+    .step-item.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(96, 165, 250, 0.18), rgba(52, 211, 153, 0.08));
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.25);
+    }
+    .step-item.done { border-color: rgba(52, 211, 153, 0.45); }
+    .step-item.locked { opacity: 0.5; cursor: not-allowed; }
+    .step-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .step-item.active .step-tag { color: var(--accent); }
+    .step-item.done .step-tag { color: var(--accent-2); }
+
+    .pill {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.2);
+      color: var(--accent);
+    }
+    .pill.done { background: rgba(52, 211, 153, 0.18); color: var(--accent-2); }
+    .pill.locked { background: rgba(154, 168, 208, 0.14); color: var(--muted); }
+    .step-title { font-size: 14px; font-weight: 600; margin-top: 4px; }
+
+    .sidebar-note {
+      margin-top: 22px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(167, 139, 250, 0.1);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      font-size: 12.5px;
+      color: #ddd6fe;
+    }
+
+    main {
+      padding: 36px 44px 80px;
+      max-width: 1020px;
+      width: 100%;
+    }
+
+    .step-section { display: none; }
+    .step-section.visible { display: block; }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-2);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero-tag.robot {
+      color: var(--purple);
+      background: rgba(167, 139, 250, 0.14);
+      border-color: rgba(167, 139, 250, 0.35);
+      margin-left: 6px;
+    }
+
+    h2 { font-size: 28px; margin: 0 0 10px 0; line-height: 1.25; }
+    h3 { font-size: 18px; margin: 0 0 12px 0; color: #fff; }
+    h4 { font-size: 14.5px; margin: 16px 0 8px 0; color: var(--accent); }
+    p { color: var(--text); margin-top: 0; }
+    .muted { color: var(--muted); }
+
+    code {
+      background: rgba(96, 165, 250, 0.12);
+      color: #bfdbfe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin: 20px 0;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .arch-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .arch-node {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      color: var(--text);
+    }
+    .arch-node.highlight {
+      border-color: var(--accent);
+      background: rgba(96, 165, 250, 0.14);
+      color: #dbeafe;
+    }
+    .arch-arrow { color: var(--accent-2); font-weight: 700; }
+
+    /* I/O Spec Tables */
+    .io-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px 0;
+      font-size: 13.5px;
+      background: rgba(7, 11, 22, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .io-table th, .io-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(38, 52, 102, 0.65);
+      vertical-align: top;
+    }
+    .io-table th {
+      background: #0f162e;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .io-table tr:last-child td { border-bottom: none; }
+    .tag-in {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--bit0);
+    }
+    .tag-out {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--accent-2);
+    }
+
+    /* Code Cell */
+    .code-wrap {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: #0f162e;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.2px;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #070b16;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: #93c5fd; }
+
+    .note-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(167, 139, 250, 0.09);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      font-size: 13.5px;
+      color: #e9d5ff;
+      margin-top: 12px;
+    }
+
+    /* Visual Diagrams */
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 14px;
+    }
+    .diagram-panel {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .diagram-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+    .diagram-panel svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .concept-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .concept-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+    .concept-item strong {
+      display: block;
+      color: var(--accent-2);
+      margin-bottom: 4px;
+    }
+    .attn-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .attn-matrix th, .attn-matrix td {
+      border: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .attn-matrix th {
+      background: #0f162e;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cell-ok {
+      background: rgba(52, 211, 153, 0.16);
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+    .cell-hi {
+      background: rgba(96, 165, 250, 0.28);
+      color: #eff6ff;
+      font-weight: 700;
+    }
+    .cell-mask {
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+    }
+
+    @media (max-width: 900px) {
+      .diagram-grid { grid-template-columns: 1fr; }
+    }
+
+    .checklist { list-style: none; padding: 0; margin: 0; }
+    .checklist li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(38, 52, 102, 0.6);
+      font-size: 14px;
+    }
+    .checklist li:last-child { border-bottom: none; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 24px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside>
+      <div class="brand">
+        <div class="brand-badge">01</div>
+        <h1>BitLLM Lab</h1>
+      </div>
+      <p class="subtitle">Hierarchical Bit-Level LLM • Conv Stem + Causal Transformer • Robotics-ready</p>
+
+      <a href="/handbook.html" style="display:block; text-decoration:none; text-align:center; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, rgba(56,189,248,0.2), rgba(167,139,250,0.22)); border:1px solid rgba(96,165,250,0.5); color:#eff6ff; font-size:12.5px; font-weight:700; margin-bottom:16px;">📘 Mở Sổ tay Tương tác Toàn tập</a>
+
+      <div class="stepper">
+        <div id="nav-step1" class="step-item done clickable" onclick="showStep(1)">
+          <div class="step-tag">Bước 1 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Bit-Level Data Pipeline</div>
+        </div>
+        <div id="nav-step2" class="step-item done clickable" onclick="showStep(2)">
+          <div class="step-tag">Bước 2 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Causal Conv Patch Encoder</div>
+        </div>
+        <div id="nav-step3" class="step-item done clickable" onclick="showStep(3)">
+          <div class="step-tag">Bước 3 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Causal Transformer Backbone</div>
+        </div>
+        <div id="nav-step4" class="step-item done clickable" onclick="showStep(4)">
+          <div class="step-tag">Bước 4 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Local Bit Decoder &amp; Full BitLLM</div>
+        </div>
+        <div id="nav-step5" class="step-item done clickable" onclick="showStep(5)">
+          <div class="step-tag">Bước 5 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Colab Training &amp; Robot Packet Gen</div>
+        </div>
+        <div id="nav-step6" class="step-item done clickable" onclick="showStep(6)">
+          <div class="step-tag">Bước 6 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Binary VLA: Sensor Conditioning</div>
+        </div>
+        <div id="nav-step7" class="step-item done clickable" onclick="showStep(7)">
+          <div class="step-tag">Bước 7 <span class="pill done">✓ Done</span></div>
+          <div class="step-title">Camera IK + MSB Loss &amp; Checksum</div>
+        </div>
+        <div id="nav-step8" class="step-item active clickable" onclick="showStep(8)">
+          <div class="step-tag">Bước 8 <span class="pill">Active</span></div>
+          <div class="step-title">Universal File Mode (.py / .exe)</div>
+        </div>
+      </div>
+
+      <div class="sidebar-note">
+        <b>Convention ký hiệu Tensor:</b><br/>
+        <code>B</code> = Batch size<br/>
+        <code>L</code> = Số bit thô (vd: 256)<br/>
+        <code>P</code> = Số patch = <code>L / patch_size</code> (vd: 32)<br/>
+        <code>D</code> = Model dim (<code>d_model</code> = 128)<br/>
+        <code>H</code> = Số attention heads (<code>n_heads</code> = 4)
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main>
+      <!-- ==================== STEP 8 (ACTIVE) ==================== -->
+      <section id="step8" class="step-section visible">
+        <span class="hero-tag">BƯỚC 8 / 8 • UNIVERSAL BIT-LEVEL LLM</span>
+        <span class="hero-tag robot">💾 Any File: .py • .txt • ELF / .exe</span>
+        <h2>Universal File Mode: Train <code>BitLLM</code> trên Code thật &amp; File Thực thi</h2>
+        <p class="muted">
+          Quay về đúng câu hỏi ban đầu của bạn: không cần sửa <b>một dòng nào</b> trong <code>BitLLM</code>, ta có thể ném thẳng <b>file code Python thật</b> hoặc <b>file thực thi biên dịch (<code>/bin/ls</code> trên Colab, hoặc file <code>.exe</code> bạn upload)</b> vào để mô hình tự học cấu trúc nhị phân, nén dữ liệu (Neural Compression), và sinh tiếp từng bit <code>0/1</code>!
+        </p>
+
+        <div class="card">
+          <h3>1. Shannon Entropy &amp; Giới hạn nén của từng loại file</h3>
+          <p class="muted" style="font-size:14px;">
+            Trước khi train trên bất kỳ file nào, ta đo <b>Shannon Entropy (0–8 bits/byte)</b> để biết trước file đó có bao nhiêu cấu trúc có thể học được:
+          </p>
+          <table class="io-table">
+            <thead>
+              <tr><th>Loại file</th><th>Entropy điển hình</th><th>Kỳ vọng của <code>BitLLM</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Code <code>.py</code> / Text</b></td><td><code>4.2 – 5.2 bits/byte</code></td><td>Rất giàu cấu trúc cú pháp → <code>Val BPB</code> tụt sâu (&lt; 0.35), sinh được từ khóa, thụt lề, cú pháp Python thật.</td></tr>
+              <tr><td><b>Executable (<code>.exe</code> / ELF <code>/bin/ls</code>)</b></td><td><code>5.5 – 6.8 bits/byte</code></td><td>Học được ELF/PE headers, bảng chuỗi (<code>.rodata</code>), chuỗi <code>0x00</code> padding, và phân phối opcode x86-64.</td></tr>
+              <tr><td><b>File nén / Mã hóa (<code>.zip</code>, <code>.jpg</code>)</b></td><td><code>~7.99 bits/byte</code></td><td>Gần như nhiễu ngẫu nhiên tối đa → <code>Val BPB ≈ 1.00</code> (về mặt lý thuyết thông tin, không mô hình nào nén được nữa).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CELL 8.1 -->
+        <div class="card">
+          <h3>Cell 8.1 — Universal File Loader &amp; Shannon Entropy Profiler</h3>
+          <p class="muted" style="font-size:14px;">
+            Đọc bất kỳ file nào trên Colab (mặc định trỏ sẵn vào 2 file thật có sẵn trên Colab: file code <code>activation.py</code> của PyTorch hoặc file thực thi nhị phân <code>/bin/ls</code> — bạn cũng có thể đổi <code>TARGET_FILE</code> sang file <code>.exe</code> tự upload).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>TARGET_FILE, max_bytes</code></td>
+                <td><code>str, int</code></td>
+                <td>Đường dẫn file bất kỳ và giới hạn số byte đọc (<code>120_000</code> bytes = <code>960,000</code> bits).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 1</span></td>
+                <td><code>u_train_loader, u_val_bits</code></td>
+                <td><code>DataLoader</code> → <code>(B, 256)</code>, <code>(N_val_bits,)</code></td>
+                <td>Tập train (90% đầu file) và tập validation (10% cuối file — mô hình chưa từng thấy).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 2</span></td>
+                <td><code>entropy</code></td>
+                <td><code>float</code> (bits/byte)</td>
+                <td>Shannon entropy bậc 0 của file (thang <code>0.0 .. 8.0</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 8.1 — Load Any File &amp; Measure Entropy</span>
+              <button class="btn" onclick="copyCodeById('cell8_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell8_1">import inspect
+import torch.nn.modules.activation as act_mod
+
+PY_FILE = inspect.getsourcefile(act_mod)
+ELF_FILE = "/bin/ls"
+
+TARGET_FILE = PY_FILE
+
+def byte_entropy(byte_arr):
+    counts = np.bincount(byte_arr, minlength=256)
+    probs = counts[counts > 0] / len(byte_arr)
+    return float(-(probs * np.log2(probs)).sum())
+
+with open(TARGET_FILE, "rb") as f:
+    raw_bytes = np.frombuffer(f.read(120_000), dtype=np.uint8)
+
+file_bits = np.unpackbits(raw_bytes)
+split_u = (int(len(file_bits) * 0.9) // 256) * 256
+
+u_train_ds = AlignedBitDataset(file_bits[:split_u], block_size=256, stride_bits=64)
+u_val_ds   = AlignedBitDataset(file_bits[split_u:], block_size=256, stride_bits=64)
+
+u_train_loader = DataLoader(u_train_ds, batch_size=64, shuffle=True, drop_last=True)
+u_val_loader   = DataLoader(u_val_ds,   batch_size=64, shuffle=False, drop_last=False)
+u_val_bits     = file_bits[split_u:]
+
+print(f"File: {TARGET_FILE}")
+print(f"Size: {len(raw_bytes):,} bytes ({len(file_bits):,} bits) | 0-order Entropy: {byte_entropy(raw_bytes):.2f} bits/byte")
+print(f"Train windows: {len(u_train_ds):,} | Val windows: {len(u_val_ds):,}")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 8.2 -->
+        <div class="card">
+          <h3>Cell 8.2 — Train <code>BitLLM</code> trên File thật (Neural Compression)</h3>
+          <p class="muted" style="font-size:14px;">
+            Dùng đúng kiến trúc <code>BitLLM</code> không thay đổi gì, train 600 steps (~15 giây trên Colab GPU) và đo <b>Val BPB</b> (tỷ lệ nén thực tế trên 10% cuối file chưa từng thấy).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>u_train_loader, u_val_loader</code></td>
+                <td><code>DataLoader</code> → <code>(B, 256)</code> <code>int64</code></td>
+                <td>Các cửa sổ 256-bit (32 bytes) cắt từ file thật.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>u_model</code></td>
+                <td><code>BitLLM</code></td>
+                <td>Mô hình đã học phân phối bit của file; <code>Val BPB &lt; 1.0</code> chứng minh mô hình đang nén file tốt hơn lưu thô.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 8.2 — Train Universal File BitLLM</span>
+              <button class="btn" onclick="copyCodeById('cell8_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell8_2">u_model = BitLLM(
+    patch_size=8,
+    d_global=128,
+    d_local=64,
+    n_global_layers=4,
+    n_local_layers=2,
+    n_heads=4,
+    max_patches=256,
+    dropout=0.1,
+).to(device)
+
+steps = 600
+opt = torch.optim.AdamW(u_model.parameters(), lr=1.5e-3, weight_decay=0.01)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1e-4)
+use_amp = (device == "cuda")
+scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+train_iter = iter(u_train_loader)
+t0 = time.time()
+u_model.train()
+
+for step in range(1, steps + 1):
+    try:
+        bits = next(train_iter)
+    except StopIteration:
+        train_iter = iter(u_train_loader)
+        bits = next(train_iter)
+
+    bits = bits.to(device)
+    opt.zero_grad(set_to_none=True)
+
+    with torch.amp.autocast("cuda", enabled=use_amp):
+        _, loss = u_model(bits, return_loss=True)
+
+    scaler.scale(loss).backward()
+    scaler.unscale_(opt)
+    torch.nn.utils.clip_grad_norm_(u_model.parameters(), 1.0)
+    scaler.step(opt)
+    scaler.update()
+    sched.step()
+
+    if step == 1 or step % 100 == 0:
+        vloss = evaluate(u_model, u_val_loader, max_batches=10)
+        vbpb = vloss / math.log(2)
+        print(f"Step {step:3d}/{steps} | Train: {loss.item():.4f} | Val: {vloss:.4f} | Val BPB: {vbpb:.4f} (Nén còn {vbpb*100:.1f}%) | {time.time()-t0:.1f}s")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 8.3 -->
+        <div class="card">
+          <h3>Cell 8.3 — Bit-by-Bit File Continuation (Text Preview + Binary Hex Dump)</h3>
+          <p class="muted" style="font-size:14px;">
+            Lấy 32 byte đầu tiên (256 bits) từ tập validation làm prompt, sinh tiếp <b>512 bit (= 64 bytes)</b> từng bit một, rồi hiển thị cả dưới dạng <b>Text (UTF-8)</b> lẫn <b>Hex Dump</b> (cho file <code>/bin/ls</code> hoặc <code>.exe</code>).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>u_val_bits[:256]</code></td>
+                <td><code>(1, 256)</code> <code>int64</code></td>
+                <td>32 byte mồi từ phần validation của file.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>gen_bytes</code></td>
+                <td><code>(96,)</code> <code>uint8</code></td>
+                <td>32 byte mồi + 64 byte mới sinh hoàn toàn từ bit <code>0/1</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 8.3 — Generate Bits &amp; Inspect Text / Hex</span>
+              <button class="btn" onclick="copyCodeById('cell8_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell8_3">prompt_u = torch.tensor(u_val_bits[:256], dtype=torch.long).unsqueeze(0).to(device)
+gen_u = generate_bits(u_model, prompt_u, n_new_bits=512, temperature=0.7)
+gen_bytes = np.packbits(gen_u.squeeze(0).cpu().numpy().astype(np.uint8))
+
+prompt_bytes_u = gen_bytes[:32]
+new_bytes_u = gen_bytes[32:]
+
+print("=== PROMPT (32 bytes) ===")
+print(bytes(prompt_bytes_u).decode("utf-8", errors="replace"))
+print("\n=== GENERATED (64 bytes = 512 raw bits) ===")
+print(bytes(new_bytes_u).decode("utf-8", errors="replace"))
+print("\n=== HEX DUMP (first 32 generated bytes) ===")
+print(" ".join(f"{b:02X}" for b in new_bytes_u[:32]))</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🏁 Tổng kết hành trình BitLLM (Từ Bước 1 → Bước 8)</h3>
+          <ul class="checklist">
+            <li>1. <b>Khởi đầu:</b> Biến mọi file thành bit <code>0/1</code> và giải bài toán độ dài chuỗi bằng <b>Causal 1D Conv Patching</b> (giảm chi phí Attention <b>64×</b>).</li>
+            <li>2. <b>Kiến trúc cốt lõi:</b> Tự tay xây <b>Hierarchical BitLLM</b> (<code>BitConvEncoder → PatchTransformerBackbone → LocalBitDecoder</code>) với Double Right-Shift đảm bảo <code>0.0</code> future leakage.</li>
+            <li>3. <b>Ứng dụng Robotics:</b> Chuyển hóa cùng 1 kiến trúc thành <b>Binary MCP Controller</b> (100% packet validity), <b>Binary VLA</b> (100% unseen compositional generalization), và <b>Camera-to-IK Controller</b> với <b>MSB-Weighted Loss</b> đạt sai số chỉ <b>0.78°</b>!</li>
+            <li>4. <b>Universal File Mode:</b> Đổi đúng 1 biến <code>TARGET_FILE = PY_FILE</code> hoặc <code>ELF_FILE</code> (<code>/bin/ls</code>) hoặc file <code>.exe</code> của bạn để chạy trên mọi dữ liệu nhị phân.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 7 (ARCHIVE) ==================== -->
+      <section id="step7" class="step-section">
+        <span class="hero-tag">BƯỚC 7 / 8 • REALISTIC ROBOTICS &amp; SAFETY</span>
+        <span class="hero-tag robot">📷 Camera (u, v) → 2-DOF IK + Safety Gate</span>
+        <h2>Camera Coordinates → Inverse Kinematics + MSB-Weighted Loss &amp; Checksum</h2>
+        <p class="muted">
+          Thay vì cảm biến giả lập trả thẳng góc khớp, ở Bước 7 đầu vào là <b>tọa độ pixel từ Camera <code>(u, v) ∈ [0..255]²</code></b> nhìn từ trên xuống một cánh tay robot 2 khớp (<code>L₁ = L₂ = 1.0</code>). <code>BitLLM</code> không thể copy byte nữa — nó phải tự học phép toán lượng giác phi tuyến <b>Inverse Kinematics</b> <code>(u, v) → (θ₁, θ₂)</code>, đồng thời áp dụng 2 cơ chế an toàn thực chiến: <b>MSB-Weighted Loss</b> và <b>XOR Checksum</b>.
+        </p>
+
+        <!-- VISUAL FLOWCHART -->
+        <div class="card">
+          <h3>1. Sơ đồ luồng Camera → BitLLM → Safety Gate → Cánh tay Robot 2-DOF</h3>
+          <div class="diagram-panel">
+            <div class="diagram-title">96-bit Packet Stream: Camera Pixel Obs (32b) → Joint Command + CRC (32b) → Grasp + CRC (32b)</div>
+            <svg viewBox="0 0 880 185" xmlns="http://www.w3.org/2000/svg">
+              <!-- Camera -->
+              <rect x="10" y="34" width="170" height="78" rx="10" fill="#3b0764" stroke="#a78bfa" stroke-width="1.8"/>
+              <text x="95" y="56" fill="#ede9fe" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">CAMERA PIXEL (32b)</text>
+              <text x="95" y="75" fill="#ddd6fe" font-size="10.5" font-family="monospace" text-anchor="middle">[0xE0 | u | v | crc]</text>
+              <text x="95" y="96" fill="#f9a8d4" font-size="10" font-family="sans-serif" text-anchor="middle">Loss Weight = 0.0</text>
+              <line x1="180" y1="73" x2="212" y2="73" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr)"/>
+
+              <!-- BitLLM -->
+              <rect x="215" y="24" width="185" height="98" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.8"/>
+              <text x="307" y="48" fill="#bfdbfe" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">BitLLM (Conv+Attn)</text>
+              <text x="307" y="68" fill="#93c5fd" font-size="10.5" font-family="sans-serif" text-anchor="middle">Học Inverse Kinematics:</text>
+              <text x="307" y="86" fill="#fde68a" font-size="10.5" font-family="monospace" text-anchor="middle">(u, v) → (θ₁, θ₂)</text>
+              <text x="307" y="106" fill="#34d399" font-size="10" font-family="sans-serif" text-anchor="middle">+ MSB-Weighted BCE Loss</text>
+              <line x1="400" y1="73" x2="432" y2="73" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr)"/>
+
+              <!-- Action Packets -->
+              <rect x="435" y="34" width="215" height="78" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+              <text x="542" y="55" fill="#d1fae5" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">ACTION + CRC (64b)</text>
+              <text x="542" y="74" fill="#a7f3d0" font-size="10.5" font-family="monospace" text-anchor="middle">[0xF1 | θ₁ | θ₂ | b0^b1^b2]</text>
+              <text x="542" y="94" fill="#6ee7b7" font-size="10.5" font-family="monospace" text-anchor="middle">[0xF2 | 0  | 80 | b0^b1^b2]</text>
+              <line x1="650" y1="73" x2="682" y2="73" stroke="#fbbf24" stroke-width="2" marker-end="url(#arr)"/>
+
+              <!-- Safety Gate -->
+              <rect x="685" y="34" width="185" height="78" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="1.8"/>
+              <text x="777" y="56" fill="#fef3c7" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">SAFETY GATE</text>
+              <text x="777" y="75" fill="#fde68a" font-size="10" font-family="sans-serif" text-anchor="middle">1. Check XOR Checksum</text>
+              <text x="777" y="93" fill="#fde68a" font-size="10" font-family="sans-serif" text-anchor="middle">2. Check Joint Bounds</text>
+
+              <!-- MSB Weight note -->
+              <rect x="215" y="138" width="435" height="36" rx="8" fill="#182245" stroke="#263466" stroke-width="1.2"/>
+              <text x="432" y="160" fill="#e8eefc" font-size="11" font-family="monospace" text-anchor="middle">MSB Weights cho θ₁, θ₂: [4.0, 3.0, 2.5, 2.0, 1.5, 1.2, 1.0, 1.0]</text>
+            </svg>
+          </div>
+          <div class="note-box">
+            <b>Tại sao MSB-Weighted Loss + XOR Checksum quan trọng?</b><br/>
+            • <b>MSB-Weighted Loss:</b> Trong 1 byte góc khớp <code>θ₁</code>, sai bit 0 (MSB, giá trị 128°) nguy hiểm gấp 128 lần sai bit 7 (LSB, giá trị 1°). Phạt nặng lỗi ở các bit cao giúp giảm mạnh sai số góc cực đại.<br/>
+            • <b>XOR Checksum (<code>b3 = b0 ^ b1 ^ b2</code>):</b> Ép mô hình phải tự học phép tính chẵn lẻ (parity) trên từng gói lệnh; khi chạy thật, bộ điều khiển tầng dưới sẽ <b>từ chối ngay lập tức</b> mọi gói bị sai checksum thay vì cấp điện cho động cơ!
+          </div>
+        </div>
+
+        <!-- CELL 7.1 -->
+        <div class="card">
+          <h3>Cell 7.1 — 2-DOF Camera-to-IK Dataset &amp; MSB Loss Weight Vector</h3>
+          <p class="muted" style="font-size:14px;">
+            Sinh 4,000 mẫu cấu hình cánh tay 2-DOF ngẫu nhiên (<code>θ₁ ∈ [10°, 160°]</code>, <code>θ₂ ∈ [20°, 140°]</code>), tính tọa độ đầu tay <code>(x, y)</code> bằng Forward Kinematics rồi lượng tử hóa thành tọa độ pixel camera <code>(u, v) ∈ [0..255]</code>. Tách 90% train / 10% unseen val.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>n_samples</code></td>
+                <td><code>int</code></td>
+                <td>Số cặp <code>(Camera u,v → Joint θ₁,θ₂)</code> cần sinh (<code>4000</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 1</span></td>
+                <td><code>ik_train_loader, ik_val_data</code></td>
+                <td><code>DataLoader</code> → <code>(B, 96)</code> <code>int64</code></td>
+                <td>Mỗi mẫu gồm 96 bit = 3 gói 32-bit (Camera + Joint Command + Grasp), mỗi gói đều có XOR Checksum ở byte cuối.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 2</span></td>
+                <td><code>msb_weights</code></td>
+                <td><code>(96,)</code> <code>float32</code></td>
+                <td>Vector trọng số loss theo vị trí bit: <code>0.0</code> trên 32 bit Camera, <code>[4.0..1.0]</code> trên 2 byte góc <code>θ₁, θ₂</code>, và <code>1.0</code> trên các byte còn lại.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 7.1 — Camera (u, v) → 2-DOF IK Bitstream Dataset</span>
+              <button class="btn" onclick="copyCodeById('cell7_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell7_1">CAM_HDR, ACT_IK, ACT_GRASP = 0xE0, 0xF1, 0xF2
+
+def fk_2dof(t1_deg, t2_deg):
+    r1 = math.radians(t1_deg)
+    r2 = math.radians(t2_deg)
+    x = math.cos(r1) + math.cos(r1 + r2)
+    y = math.sin(r1) + math.sin(r1 + r2)
+    return x, y
+
+def xy_to_pixel(x, y):
+    u = int(round((x + 2.0) / 4.0 * 255.0))
+    v = int(round((y + 2.0) / 4.0 * 255.0))
+    return max(0, min(255, u)), max(0, min(255, v))
+
+def pack_with_crc(b0, b1, b2):
+    return (b0, b1, b2, b0 ^ b1 ^ b2)
+
+def make_ik_sample(t1_deg, t2_deg):
+    x, y = fk_2dof(t1_deg, t2_deg)
+    u, v = xy_to_pixel(x, y)
+    pkts = [
+        pack_with_crc(CAM_HDR, u, v),
+        pack_with_crc(ACT_IK, t1_deg, t2_deg),
+        pack_with_crc(ACT_GRASP, 0, 80),
+    ]
+    raw = np.array(pkts, dtype=np.uint8).reshape(-1)
+    return np.unpackbits(raw), (u, v, t1_deg, t2_deg, x, y)
+
+rng_ik = random.Random(7)
+samples_bits, samples_meta = [], []
+for _ in range(4000):
+    t1 = rng_ik.randint(10, 160)
+    t2 = rng_ik.randint(20, 140)
+    b, m = make_ik_sample(t1, t2)
+    samples_bits.append(b)
+    samples_meta.append(m)
+
+split_ik = 3600
+ik_train_bits = torch.tensor(np.array(samples_bits[:split_ik]), dtype=torch.long)
+ik_val_bits   = torch.tensor(np.array(samples_bits[split_ik:]), dtype=torch.long)
+ik_val_meta   = samples_meta[split_ik:]
+
+ik_train_loader = DataLoader(torch.utils.data.TensorDataset(ik_train_bits), batch_size=64, shuffle=True, drop_last=True)
+
+msb_curve = torch.tensor([4.0, 3.0, 2.5, 2.0, 1.5, 1.2, 1.0, 1.0])
+msb_weights = torch.cat([
+    torch.zeros(32),
+    torch.ones(8),
+    msb_curve,
+    msb_curve,
+    torch.ones(8),
+    torch.ones(32),
+]).to(device)
+
+print(f"IK Train: {ik_train_bits.shape} | Val: {ik_val_bits.shape} | Weight vec: {msb_weights.shape}")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 7.2 -->
+        <div class="card">
+          <h3>Cell 7.2 — Train <code>BitLLM</code> với MSB-Weighted BCE Loss</h3>
+          <p class="muted" style="font-size:14px;">
+            Huấn luyện <code>BitLLM</code> 1,000 steps (~18 giây trên Colab GPU) bằng hàm <code>msb_weighted_bce</code>. Vì bài toán là hồi quy phi tuyến <code>(u, v) → (θ₁, θ₂)</code> + tính XOR Checksum ở cấp độ bit, ta dùng <code>lr = 1.5e-3</code> với Cosine decay.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>ik_train_loader, msb_weights</code></td>
+                <td><code>(64, 96) int64</code>, <code>(96,) float32</code></td>
+                <td>Batch 96-bit và vector trọng số ưu tiên bit MSB.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>ik_model</code></td>
+                <td><code>BitLLM</code></td>
+                <td>Mô hình đã học ánh xạ Camera <code>(u, v)</code> → <code>(θ₁, θ₂)</code> kèm XOR Checksum.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 7.2 — Train Camera-IK BitLLM (MSB-Weighted Loss)</span>
+              <button class="btn" onclick="copyCodeById('cell7_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell7_2">def msb_weighted_bce(logits, bits, weights):
+    raw_bce = F.binary_cross_entropy_with_logits(logits, bits.float(), reduction="none")
+    w = weights.unsqueeze(0)
+    return (raw_bce * w).sum() / (w.sum() * bits.size(0))
+
+ik_model = BitLLM(
+    patch_size=8,
+    d_global=128,
+    d_local=64,
+    n_global_layers=4,
+    n_local_layers=2,
+    n_heads=4,
+    max_patches=64,
+    dropout=0.05,
+).to(device)
+
+steps = 1000
+opt = torch.optim.AdamW(ik_model.parameters(), lr=1.5e-3, weight_decay=0.01)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1e-4)
+use_amp = (device == "cuda")
+scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+val_gpu = ik_val_bits.to(device)
+train_iter = iter(ik_train_loader)
+t0 = time.time()
+ik_model.train()
+
+for step in range(1, steps + 1):
+    try:
+        (bits,) = next(train_iter)
+    except StopIteration:
+        train_iter = iter(ik_train_loader)
+        (bits,) = next(train_iter)
+
+    bits = bits.to(device)
+    opt.zero_grad(set_to_none=True)
+
+    with torch.amp.autocast("cuda", enabled=use_amp):
+        loss = msb_weighted_bce(ik_model(bits), bits, msb_weights)
+
+    scaler.scale(loss).backward()
+    scaler.unscale_(opt)
+    torch.nn.utils.clip_grad_norm_(ik_model.parameters(), 1.0)
+    scaler.step(opt)
+    scaler.update()
+    sched.step()
+
+    if step == 1 or step % 200 == 0:
+        ik_model.eval()
+        with torch.no_grad():
+            vloss = msb_weighted_bce(ik_model(val_gpu), val_gpu, msb_weights).item()
+        ik_model.train()
+        print(f"Step {step:4d}/{steps} | Train Loss: {loss.item():.4f} | Val Loss: {vloss:.4f} | {time.time()-t0:.1f}s")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 7.3 -->
+        <div class="card">
+          <h3>Cell 7.3 — Safety Gate Verification &amp; Physical FK Error Evaluation</h3>
+          <p class="muted" style="font-size:14px;">
+            Đưa 30 tọa độ Camera <code>(u, v)</code> mới chưa từng thấy vào <code>ik_model</code>, để nó tự sinh 64 bit hành động (2 gói kèm checksum), chạy qua <b>Safety Gate</b> (kiểm tra <code>XOR CRC</code> + giới hạn góc khớp), rồi tính <b>sai số góc (độ)</b> và <b>sai số vị trí đầu tay máy thực tế</b> bằng Forward Kinematics!
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>ik_val_bits[:30]</code></td>
+                <td><code>(30, 32)</code> <code>int64</code> (prompt)</td>
+                <td>Chỉ 32 bit đầu (Gói Camera <code>[0xE0, u, v, crc]</code>) của 30 bài test unseen.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>crc_pass_rate, mean_deg_err, mean_xy_err</code></td>
+                <td><code>float, float, float</code></td>
+                <td>Tỷ lệ % gói vượt qua Safety Gate (đúng XOR CRC &amp; trong vùng an toàn), sai số góc trung bình (°), và sai số khoảng cách đầu tay máy (trên cánh tay tổng dài 2.0m).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 7.3 — Rollout + XOR Checksum Safety Gate + Physical Error</span>
+              <button class="btn" onclick="copyCodeById('cell7_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell7_3">def verify_packet_safety(pkt_bytes):
+    b0, b1, b2, crc = [int(x) for x in pkt_bytes]
+    crc_ok = (crc == (b0 ^ b1 ^ b2))
+    if b0 == ACT_IK:
+        bounds_ok = (10 <= b1 <= 160) and (20 <= b2 <= 140)
+    elif b0 == ACT_GRASP:
+        bounds_ok = (b2 <= 120)
+    else:
+        bounds_ok = False
+    return crc_ok and bounds_ok, crc_ok
+
+n_eval = 30
+safe_cnt, crc_cnt = 0, 0
+deg_errs, xy_errs = [], []
+
+for i in range(n_eval):
+    prompt = ik_val_bits[i : i + 1, :32].to(device)
+    gen = generate_bits(ik_model, prompt, n_new_bits=64, temperature=0.05)
+    raw = np.packbits(gen.squeeze(0).cpu().numpy().astype(np.uint8))
+
+    p_ik = raw[4:8]
+    p_gr = raw[8:12]
+    safe1, crc1 = verify_packet_safety(p_ik)
+    safe2, crc2 = verify_packet_safety(p_gr)
+
+    crc_cnt += int(crc1 and crc2)
+    safe_cnt += int(safe1 and safe2)
+
+    u, v, gt_t1, gt_t2, gt_x, gt_y = ik_val_meta[i]
+    pred_t1, pred_t2 = int(p_ik[1]), int(p_ik[2])
+    px, py = fk_2dof(pred_t1, pred_t2)
+
+    deg_err = 0.5 * (abs(pred_t1 - gt_t1) + abs(pred_t2 - gt_t2))
+    xy_err = math.hypot(px - gt_x, py - gt_y)
+    deg_errs.append(deg_err)
+    xy_errs.append(xy_err)
+
+    if i < 5:
+        status = "SAFE" if (safe1 and safe2) else "BLOCKED"
+        print(f"Cam({u:3d},{v:3d}) | GT=({gt_t1:3d}°,{gt_t2:3d}°) | Pred=({pred_t1:3d}°,{pred_t2:3d}°) | Δ={deg_err:4.1f}° | Δxy={xy_err:.3f} | [{status}]")
+
+print(f"\nXOR Checksum Pass Rate: {crc_cnt}/{n_eval} ({100*crc_cnt/n_eval:.1f}%)")
+print(f"Full Safety Gate Pass:  {safe_cnt}/{n_eval} ({100*safe_cnt/n_eval:.1f}%)")
+print(f"Mean Joint Angle Error: {np.mean(deg_errs):.2f}° | Mean End-Effector Error: {np.mean(xy_errs):.4f} (arm reach = 2.0)")</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>✅ Xác nhận trước khi sang Bước 8 (Universal File Mode: `.py` / `.exe`)</h3>
+          <ul class="checklist">
+            <li>1. Chạy Cell 7.1 → 7.3 trên Colab để xem <code>BitLLM</code> học Inverse Kinematics từ tọa độ Camera <code>(u, v)</code> và vượt qua <b>XOR Checksum Safety Gate</b>.</li>
+            <li>2. Gửi mình kết quả in ra — sau đó ta sang <b>Bước 8 (Bước cuối cùng): Universal File Mode</b> (train thẳng trên file code Python hoặc file nhị phân thật)!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 6 (ARCHIVE) ==================== -->
+      <section id="step6" class="step-section">
+        <span class="hero-tag">BƯỚC 6 / 8 • BINARY VLA</span>
+        <span class="hero-tag robot">🤖 Sensor → Action Conditioning</span>
+        <h2>Biến <code>BitLLM</code> thành Binary VLA: Đọc Cảm biến → Sinh Chuỗi Lệnh</h2>
+        <p class="muted">
+          Ở Bước 5, ta vẫn phải mồi 2 lệnh hành động đầu tiên. Ở Bước 6, ta đưa <b>Gói Cảm biến (Sensor Observation Packet, header <code>0xE0</code>)</b> vào 32 bit đầu chuỗi và áp dụng <b>Action Loss Masking</b> (không tính loss trên bit cảm biến — giống hệt cách train các VLA thực tế như RT-2 / OpenVLA). Khi inference, mô hình chỉ cần đọc <b>32 bit cảm biến</b> và tự sinh trọn vẹn <b>224 bit hành động (7 gói MCP)</b>!
+        </p>
+
+        <!-- VISUAL FLOWCHART -->
+        <div class="card">
+          <h3>1. Sơ đồ chuỗi 256-bit của Binary VLA (1 Sensor Packet + 7 Action Packets)</h3>
+          <div class="diagram-panel">
+            <div class="diagram-title">Unified Bitstream Framing &amp; Action Loss Masking (Exact 256 bits = 32 Patches)</div>
+            <svg viewBox="0 0 880 175" xmlns="http://www.w3.org/2000/svg">
+              <!-- Sensor Packet -->
+              <rect x="10" y="20" width="215" height="72" rx="10" fill="#3b0764" stroke="#a78bfa" stroke-width="1.8"/>
+              <text x="117" y="42" fill="#ede9fe" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">SENSOR OBS (32 bits)</text>
+              <text x="117" y="61" fill="#ddd6fe" font-size="10.5" font-family="monospace" text-anchor="middle">[0xE0 | obj_ang | bin_ang | wt]</text>
+              <text x="117" y="80" fill="#f9a8d4" font-size="10.5" font-family="sans-serif" text-anchor="middle">Loss Mask = 0.0 (Chỉ làm điều kiện)</text>
+
+              <line x1="225" y1="56" x2="258" y2="56" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr)"/>
+
+              <!-- Action Packets -->
+              <rect x="260" y="20" width="610" height="72" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+              <text x="565" y="42" fill="#d1fae5" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">7 × MCP ACTION PACKETS (224 bits = 28 Patches)</text>
+              <text x="565" y="61" fill="#a7f3d0" font-size="10.5" font-family="monospace" text-anchor="middle">OPEN → MOVE(obj) → CLOSE(obj, F(wt)) → LIFT(30, F) → MOVE(bin, F) → OPEN(bin, 0) → DONE</text>
+              <text x="565" y="80" fill="#6ee7b7" font-size="10.5" font-family="sans-serif" text-anchor="middle">Loss Mask = 1.0 (Tính BCE Loss &amp; Backprop)</text>
+
+              <!-- Attention Dependency Arrows -->
+              <path d="M 117 92 L 117 136 L 410 136 L 410 92" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+              <path d="M 117 136 L 670 136 L 670 92" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+              <text x="415" y="158" fill="#fde68a" font-size="11.5" font-family="sans-serif" text-anchor="middle">Causal Attention truy xuất ngược về Sensor Packet: obj_ang → MOVE/CLOSE, bin_ang → MOVE/OPEN, wt → lực kẹp F(wt) ∈ {40, 80, 120}</text>
+            </svg>
+          </div>
+
+          <table class="io-table" style="margin-top:16px;">
+            <thead>
+              <tr><th>Sensor Byte</th><th>Tên trường</th><th>Giá trị</th><th>Quy tắc ánh xạ sang Action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Byte 0</td><td><code>SENSOR_HDR</code></td><td><code>0xE0</code></td><td>Đánh dấu gói trạng thái cảm biến (khác <code>0xF0</code> của gói hành động).</td></tr>
+              <tr><td>Byte 1</td><td><code>obj_angle</code></td><td><code>20..140°</code></td><td>Góc gắp cho <code>Pkt 2 (MOVE_ARM)</code> và <code>Pkt 3 (CLOSE_GRIPPER)</code>.</td></tr>
+              <tr><td>Byte 2</td><td><code>bin_angle</code></td><td><code>30..150°</code></td><td>Góc thả cho <code>Pkt 5 (MOVE_ARM)</code> và <code>Pkt 6 (OPEN_GRIPPER)</code>.</td></tr>
+              <tr><td>Byte 3</td><td><code>obj_weight</code></td><td><code>1, 2, 3</code></td><td>Ánh xạ phi tuyến sang lực kẹp: <code>1 → 40</code> (nhẹ/dễ vỡ), <code>2 → 80</code> (vừa), <code>3 → 120</code> (nặng).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CELL 6.1 -->
+        <div class="card">
+          <h3>Cell 6.1 — VLA Episode Dataset (Sensor Prefix + Action Loss Mask)</h3>
+          <p class="muted" style="font-size:14px;">
+            Mỗi sample là đúng 1 episode độc lập dài <b>256 bit</b> (32 bit cảm biến + 224 bit hành động), tách tập train/val theo episode để kiểm tra khả năng <b>tổng quát hóa</b> trên các tổ hợp <code>(obj_angle, bin_angle, obj_weight)</code> mới.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>n_episodes</code></td>
+                <td><code>int</code></td>
+                <td>Tổng số episode VLA cần sinh (<code>2500</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 1</span></td>
+                <td><code>bits</code></td>
+                <td><code>(B, 256)</code> <code>int64</code></td>
+                <td>Batch các episode hoàn chỉnh: 32 bit đầu là Sensor, 224 bit sau là 7 gói Action.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 2</span></td>
+                <td><code>action_mask</code></td>
+                <td><code>(B, 256)</code> <code>float32</code></td>
+                <td>Mask bằng <code>0.0</code> tại vị trí <code>0..31</code> (Sensor) và <code>1.0</code> tại <code>32..255</code> (Action).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 6.1 — Binary VLA Dataset with Action Mask</span>
+              <button class="btn" onclick="copyCodeById('cell6_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell6_1">SENSOR_HDR = 0xE0
+WEIGHT_TO_FORCE = {1: 40, 2: 80, 3: 120}
+
+def make_vla_episode_bits(pick_ang, drop_ang, weight):
+    force = WEIGHT_TO_FORCE[weight]
+    packets = [
+        (SENSOR_HDR, pick_ang, drop_ang, weight),
+        (HEADER, OP_OPEN,  0,        0),
+        (HEADER, OP_MOVE,  pick_ang, 0),
+        (HEADER, OP_CLOSE, pick_ang, force),
+        (HEADER, OP_LIFT,  30,       force),
+        (HEADER, OP_MOVE,  drop_ang, force),
+        (HEADER, OP_OPEN,  drop_ang, 0),
+        (HEADER, OP_DONE,  0,        0),
+    ]
+    raw = np.array(packets, dtype=np.uint8).reshape(-1)
+    return np.unpackbits(raw)
+
+class VLAEpisodeDataset(Dataset):
+    def __init__(self, episodes):
+        self.episodes = episodes
+        self.mask = torch.cat([torch.zeros(32), torch.ones(224)])
+
+    def __len__(self):
+        return len(self.episodes)
+
+    def __getitem__(self, idx):
+        return torch.tensor(self.episodes[idx], dtype=torch.long), self.mask
+
+rng = random.Random(123)
+pick_choices = [20, 40, 60, 80, 100, 120, 140]
+drop_choices = [30, 50, 70, 90, 110, 130, 150]
+all_combos = [(p, d, w) for p in pick_choices for d in drop_choices for w in (1, 2, 3)]
+rng.shuffle(all_combos)
+
+split_c = int(len(all_combos) * 0.8)
+train_combos, val_combos = all_combos[:split_c], all_combos[split_c:]
+
+train_eps = [make_vla_episode_bits(*rng.choice(train_combos)) for _ in range(2500)]
+val_eps   = [make_vla_episode_bits(*c) for c in val_combos]
+
+vla_train_loader = DataLoader(VLAEpisodeDataset(train_eps), batch_size=64, shuffle=True, drop_last=True)
+vla_val_loader   = DataLoader(VLAEpisodeDataset(val_eps),   batch_size=len(val_eps), shuffle=False)
+
+print(f"Unique combos: {len(all_combos)} (Train: {len(train_combos)}, Unseen Val: {len(val_combos)})")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 6.2 -->
+        <div class="card">
+          <h3>Cell 6.2 — Train Binary VLA với Action-Masked BCE Loss</h3>
+          <p class="muted" style="font-size:14px;">
+            Giữ nguyên 100% kiến trúc <code>BitLLM</code> từ Bước 4 — chỉ thay hàm loss bằng <b>Action-Masked BCE</b> (<code>(bce * action_mask).sum() / action_mask.sum()</code>). Train 800 steps (~18 giây trên Colab GPU).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>bits, mask</code></td>
+                <td><code>(B, 256) int64</code>, <code>(B, 256) float32</code></td>
+                <td>Batch episode và mask hành động từ Cell 6.1.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>vla_model</code></td>
+                <td><code>BitLLM</code></td>
+                <td>Mô hình Binary VLA đã hội tụ trên các tổ hợp train và sẵn sàng test trên 20% tổ hợp <code>(pick, drop, weight)</code> <b>chưa từng thấy</b>!</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 6.2 — Action-Masked VLA Training Loop</span>
+              <button class="btn" onclick="copyCodeById('cell6_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell6_2">def masked_bce_loss(logits, bits, mask):
+    raw_bce = F.binary_cross_entropy_with_logits(logits, bits.float(), reduction="none")
+    return (raw_bce * mask).sum() / mask.sum()
+
+vla_model = BitLLM(
+    patch_size=8,
+    d_global=128,
+    d_local=64,
+    n_global_layers=4,
+    n_local_layers=2,
+    n_heads=4,
+    max_patches=256,
+    dropout=0.1,
+).to(device)
+
+steps = 800
+opt = torch.optim.AdamW(vla_model.parameters(), lr=1e-3, weight_decay=0.01)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1e-4)
+use_amp = (device == "cuda")
+scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+@torch.no_grad()
+def eval_vla(model, loader):
+    model.eval()
+    bits, mask = next(iter(loader))
+    bits, mask = bits.to(device), mask.to(device)
+    loss = masked_bce_loss(model(bits), bits, mask).item()
+    model.train()
+    return loss
+
+train_iter = iter(vla_train_loader)
+t0 = time.time()
+vla_model.train()
+
+for step in range(1, steps + 1):
+    try:
+        bits, mask = next(train_iter)
+    except StopIteration:
+        train_iter = iter(vla_train_loader)
+        bits, mask = next(train_iter)
+
+    bits, mask = bits.to(device), mask.to(device)
+    opt.zero_grad(set_to_none=True)
+
+    with torch.amp.autocast("cuda", enabled=use_amp):
+        logits = vla_model(bits)
+        loss = masked_bce_loss(logits, bits, mask)
+
+    scaler.scale(loss).backward()
+    scaler.unscale_(opt)
+    torch.nn.utils.clip_grad_norm_(vla_model.parameters(), 1.0)
+    scaler.step(opt)
+    scaler.update()
+    sched.step()
+
+    if step == 1 or step % 100 == 0:
+        val_loss = eval_vla(vla_model, vla_val_loader)
+        print(f"Step {step:3d}/{steps} | Train: {loss.item():.4f} | Unseen Val: {val_loss:.4f} | Val BPB: {val_loss/math.log(2):.4f} | {time.time()-t0:.1f}s")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 6.3 -->
+        <div class="card">
+          <h3>Cell 6.3 — Sensor-Only Rollout &amp; Unseen Task Success Rate</h3>
+          <p class="muted" style="font-size:14px;">
+            Chỉ đưa đúng <b>32 bit cảm biến</b> từ tập <code>val_combos</code> (tổ hợp mô hình <b>chưa từng gặp lúc train</b>), cho mô hình tự sinh toàn bộ <b>224 bit (7 lệnh MCP)</b> bằng greedy decoding (<code>temperature=0.05</code>), và đo <b>Exact Bit-for-Bit Task Success Rate</b> trên 20 bài test chưa từng thấy!
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>val_combos[:20]</code></td>
+                <td><code>list[(pick, drop, wt)]</code></td>
+                <td>20 tổ hợp cảm biến hoàn toàn mới chưa xuất hiện trong tập train.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>success_rate</code> + rollout log</td>
+                <td><code>float</code> (%) + decoded packets</td>
+                <td>Tỷ lệ % episode mà mô hình sinh <b>khớp từng bit 100%</b> cả 224 bit hành động (đúng góc gắp, đúng góc thả, đúng lực kẹp theo trọng lượng!).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 6.3 — Evaluate Unseen Sensor → Action Generalization</span>
+              <button class="btn" onclick="copyCodeById('cell6_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell6_3">def decode_vla_rollout(bit_tensor):
+    raw = np.packbits(bit_tensor.squeeze(0).cpu().numpy().astype(np.uint8))
+    lines = []
+    hdr, p_ang, d_ang, wt = raw[0:4]
+    lines.append(f"[SENSOR] hdr=0x{hdr:02X} | obj={p_ang:3d}° | bin={d_ang:3d}° | weight={wt} (expected force={WEIGHT_TO_FORCE.get(int(wt), '?')})")
+    for i in range(1, len(raw) // 4):
+        h, op, ang, frc = raw[4*i : 4*i + 4]
+        name = OP_NAMES.get(int(op), f"UNK(0x{op:02X})")
+        lines.append(f"[ACT {i}]  hdr=0x{h:02X} | {name:13s} | angle={ang:3d}° | force={frc:3d}")
+    return lines
+
+exact_matches = 0
+n_eval = min(20, len(val_combos))
+
+for idx in range(n_eval):
+    pick_a, drop_a, wt = val_combos[idx]
+    gt_bits = make_vla_episode_bits(pick_a, drop_a, wt)
+    sensor_prompt = torch.tensor(gt_bits[:32], dtype=torch.long).unsqueeze(0).to(device)
+    gen_bits = generate_bits(vla_model, sensor_prompt, n_new_bits=224, temperature=0.05)
+
+    is_exact = np.array_equal(gen_bits.squeeze(0).cpu().numpy(), gt_bits)
+    exact_matches += int(is_exact)
+
+    if idx == 0:
+        print("=== Sample Unseen Sensor Rollout ===")
+        print("\n".join(decode_vla_rollout(gen_bits)))
+        print(f"Exact 224-bit match: {is_exact}\n")
+
+print(f"Unseen Compositional Generalization Accuracy ({n_eval} episodes): {exact_matches}/{n_eval} ({100.0*exact_matches/n_eval:.1f}%)")</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>✅ Xác nhận trước khi sang Bước 7 (Robotics Safety: MSB Loss &amp; Checksum)</h3>
+          <ul class="checklist">
+            <li>1. Chạy Cell 6.1 → 6.3 trên Colab và xem mô hình đọc đúng gói <code>[SENSOR]</code> chưa từng thấy để tự sinh chuẩn cả 7 gói <code>[ACT 1..7]</code>.</li>
+            <li>2. Gửi mình xem kết quả <code>Unseen Compositional Generalization Accuracy</code> — sau đó ta sang ngay <b>Bước 7: MSB-Weighted Loss + XOR/CRC Checksum</b>!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 5 (ARCHIVE) ==================== -->
+      <section id="step5" class="step-section">
+        <span class="hero-tag">BƯỚC 5 / 5 • TRAINING &amp; ROBOTICS DEPLOYMENT</span>
+        <span class="hero-tag robot">🤖 End-to-End MCP Binary Protocol</span>
+        <h2>Huấn luyện trên Google Colab &amp; Sinh chuỗi gói lệnh Robot 32-bit</h2>
+        <p class="muted">
+          Đây là bước cuối cùng: ta tạo một tập dữ liệu nhị phân mô phỏng <b>giao thức điều khiển tay máy Robot kiểu MCP (32-bit/lệnh)</b>, huấn luyện toàn bộ <code>BitLLM</code> trên GPU Colab trong ~30 giây, sau đó cho mô hình <b>tự sinh từng bit <code>0/1</code></b> để hoàn thành chuỗi gắp-thả (pick-and-place) và kiểm tra tỷ lệ gói lệnh hợp lệ.
+        </p>
+
+        <div class="card">
+          <h3>1. Đặc tả Gói lệnh Robot 32-bit (Binary MCP Packet)</h3>
+          <p class="muted" style="font-size:14px;">
+            Mỗi lệnh robot dài đúng <b>4 byte = 32 bit = 4 patch</b>. Một chu trình gắp-thả hoàn chỉnh gồm <b>7 gói lệnh (28 bytes = 224 bits)</b>, buộc mô hình phải học cùng lúc 3 thứ chỉ từ chuỗi bit thô: (1) căn biên <code>0xF0</code> mỗi 32 bit, (2) thứ tự máy trạng thái MCP, và (3) <b>nhớ góc khớp <code>target_angle</code> / <code>drop_angle</code></b> từ gói lệnh trước đó qua Attention!
+          </p>
+          <table class="io-table">
+            <thead>
+              <tr><th>Byte Offset</th><th>Bit Range</th><th>Trường (Field)</th><th>Giá trị hợp lệ</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Byte 0</td><td><code>bits[0:8]</code></td><td><code>Header</code></td><td>Cố định <code>0xF0</code> (<code>11110000</code>) — đánh dấu bắt đầu gói MCP</td></tr>
+              <tr><td>Byte 1</td><td><code>bits[8:16]</code></td><td><code>Opcode</code></td><td><code>0x01</code> MOVE_ARM • <code>0x02</code> OPEN_GRIPPER • <code>0x03</code> CLOSE_GRIPPER • <code>0x04</code> LIFT_ARM • <code>0x05</code> PLACE_DONE</td></tr>
+              <tr><td>Byte 2</td><td><code>bits[16:24]</code></td><td><code>Joint Angle</code></td><td>Số nguyên <code>0..180</code> (độ)</td></tr>
+              <tr><td>Byte 3</td><td><code>bits[24:32]</code></td><td><code>Gripper Force</code></td><td><code>0</code> (đang mở) hoặc <code>100</code> (đang giữ vật)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CELL 5.1 -->
+        <div class="card">
+          <h3>Cell 5.1 — Robotics MCP Binary Dataset &amp; DataLoaders</h3>
+          <p class="muted" style="font-size:14px;">
+            Sinh 1,500 episode gắp-thả dưới dạng luồng bit nhị phân liên tục (tách 90% train / 10% val) với <code>block_size = 256</code> bits (8 gói lệnh 32-bit mỗi sample).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>n_episodes, block_size</code></td>
+                <td><code>int, int</code></td>
+                <td>Số chu trình gắp-thả cần sinh (<code>1500</code>) và độ dài cửa sổ bit (<code>256</code>, bội số của <code>patch_size=8</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>train_loader, val_loader</code></td>
+                <td><code>DataLoader</code> → <code>(B, 256)</code> <code>int64</code></td>
+                <td>Mỗi batch trả về 1 tensor <code>bits</code> shape <code>(64, 256)</code> (model tự dịch phải nội bộ nên không cần tách <code>x, y</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 5.1 — Robotics MCP Bitstream Dataset</span>
+              <button class="btn" onclick="copyCodeById('cell5_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell5_1">import random
+import numpy as np
+import torch
+from torch.utils.data import Dataset, DataLoader
+
+HEADER = 0xF0
+OP_MOVE, OP_OPEN, OP_CLOSE, OP_LIFT, OP_DONE = 0x01, 0x02, 0x03, 0x04, 0x05
+
+def generate_robot_bitstream(n_episodes=1500, seed=42):
+    rng = random.Random(seed)
+    buf = bytearray()
+    for _ in range(n_episodes):
+        pick_ang = rng.choice([20, 40, 60, 80, 100, 120, 140])
+        drop_ang = rng.choice([30, 50, 70, 90, 110, 130, 150])
+        episode = [
+            (HEADER, OP_OPEN,  0,        0),
+            (HEADER, OP_MOVE,  pick_ang, 0),
+            (HEADER, OP_CLOSE, pick_ang, 100),
+            (HEADER, OP_LIFT,  30,       100),
+            (HEADER, OP_MOVE,  drop_ang, 100),
+            (HEADER, OP_OPEN,  drop_ang, 0),
+            (HEADER, OP_DONE,  0,        0),
+        ]
+        for pkt in episode:
+            buf.extend(pkt)
+    return np.unpackbits(np.frombuffer(buf, dtype=np.uint8))
+
+class AlignedBitDataset(Dataset):
+    def __init__(self, bit_array, block_size=256, stride_bits=32):
+        self.bits = bit_array
+        self.block_size = block_size
+        self.stride_bits = stride_bits
+        self.n_samples = (len(bit_array) - block_size) // stride_bits
+
+    def __len__(self):
+        return self.n_samples
+
+    def __getitem__(self, idx):
+        start = idx * self.stride_bits
+        return torch.tensor(self.bits[start : start + self.block_size], dtype=torch.long)
+
+all_robot_bits = generate_robot_bitstream(n_episodes=1500)
+split = (int(len(all_robot_bits) * 0.9) // 256) * 256
+
+train_ds = AlignedBitDataset(all_robot_bits[:split], block_size=256, stride_bits=32)
+val_ds   = AlignedBitDataset(all_robot_bits[split:], block_size=256, stride_bits=32)
+
+train_loader = DataLoader(train_ds, batch_size=64, shuffle=True, drop_last=True)
+val_loader   = DataLoader(val_ds,   batch_size=64, shuffle=False, drop_last=True)
+
+print(f"Total bits: {len(all_robot_bits):,} | Train samples: {len(train_ds):,} | Val samples: {len(val_ds):,}")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 5.2 -->
+        <div class="card">
+          <h3>Cell 5.2 — Colab GPU Training Loop (AdamW + Cosine LR + Mixed Precision)</h3>
+          <p class="muted" style="font-size:14px;">
+            Train 300 steps (~25 giây trên Colab T4). Sử dụng <code>AdamW</code>, <code>CosineAnnealingLR</code>, <code>clip_grad_norm_(1.0)</code> để ổn định Transformer, và theo dõi chỉ số <b>BPB (Bits-Per-Bit)</b> trên tập validation.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>train_loader, val_loader, steps</code></td>
+                <td><code>DataLoader, DataLoader, int</code></td>
+                <td>Dữ liệu train/val và tổng số bước gradient update (<code>steps = 300</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>model</code> (trained), <code>history</code></td>
+                <td><code>BitLLM, list[dict]</code></td>
+                <td>Mô hình đã hội tụ (Val BPB tụt từ <code>1.00</code> xuống khoảng <code>&lt; 0.15</code>) kèm lịch sử loss/BPB.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 5.2 — Train BitLLM on Colab GPU</span>
+              <button class="btn" onclick="copyCodeById('cell5_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell5_2">import math
+import time
+
+model = BitLLM(
+    patch_size=8,
+    d_global=128,
+    d_local=64,
+    n_global_layers=4,
+    n_local_layers=2,
+    n_heads=4,
+    max_patches=256,
+    dropout=0.1,
+).to(device)
+
+steps = 300
+optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=steps, eta_min=1e-4)
+use_amp = (device == "cuda")
+scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+@torch.no_grad()
+def evaluate(model, loader, max_batches=10):
+    model.eval()
+    losses = []
+    for i, bits in enumerate(loader):
+        if i >= max_batches:
+            break
+        bits = bits.to(device)
+        _, loss = model(bits, return_loss=True)
+        losses.append(loss.item())
+    model.train()
+    return sum(losses) / len(losses)
+
+train_iter = iter(train_loader)
+history = []
+t0 = time.time()
+model.train()
+
+for step in range(1, steps + 1):
+    try:
+        bits = next(train_iter)
+    except StopIteration:
+        train_iter = iter(train_loader)
+        bits = next(train_iter)
+
+    bits = bits.to(device)
+    optimizer.zero_grad(set_to_none=True)
+
+    with torch.amp.autocast("cuda", enabled=use_amp):
+        _, loss = model(bits, return_loss=True)
+
+    scaler.scale(loss).backward()
+    scaler.unscale_(optimizer)
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    scaler.step(optimizer)
+    scaler.update()
+    scheduler.step()
+
+    if step == 1 or step % 50 == 0:
+        val_loss = evaluate(model, val_loader)
+        val_bpb = val_loss / math.log(2)
+        history.append({"step": step, "train_loss": loss.item(), "val_loss": val_loss, "val_bpb": val_bpb})
+        print(f"Step {step:3d}/{steps} | Train Loss: {loss.item():.4f} | Val Loss: {val_loss:.4f} | Val BPB: {val_bpb:.4f} | {time.time()-t0:.1f}s")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 5.3 -->
+        <div class="card">
+          <h3>Cell 5.3 — Autoregressive Bit-by-Bit Rollout &amp; MCP Packet Decoder</h3>
+          <p class="muted" style="font-size:14px;">
+            Cấp cho mô hình <b>2 gói lệnh mồi (64 bits)</b>: <code>OPEN_GRIPPER(0, 0)</code> và <code>MOVE_ARM(angle=80, force=0)</code>. Sau đó cho <code>BitLLM</code> <b>tự sinh tiếp 160 bit (5 gói lệnh)</b> từng bit một, rồi giải mã ngược bằng <code>np.packbits</code> thành lệnh MCP để xem nó có tự biết <code>CLOSE_GRIPPER</code> ở đúng góc <code>80°</code>, nâng tay lên <code>30°</code>, di chuyển tới góc thả, rồi mở kẹp và kết thúc hay không!
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>prompt_bytes</code></td>
+                <td><code>(8,)</code> <code>uint8</code> → <code>(1, 64)</code> <code>int64</code></td>
+                <td>2 gói lệnh đầu của 1 chu trình gắp-thả (64 bit mồi).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 1</span></td>
+                <td><code>gen_bits</code></td>
+                <td><code>(1, 224)</code> <code>int64</code></td>
+                <td>64 bit mồi + 160 bit mới sinh từ mô hình (= 7 gói lệnh hoàn chỉnh).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 2</span></td>
+                <td><code>packets, validity</code></td>
+                <td><code>list[str], float</code></td>
+                <td>Danh sách lệnh MCP đã giải mã và tỷ lệ % gói lệnh đúng chuẩn nhị phân (<code>Header == 0xF0</code> và <code>Opcode ∈ 1..5</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 5.3 — Generate &amp; Decode Robotics MCP Packets</span>
+              <button class="btn" onclick="copyCodeById('cell5_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell5_3">OP_NAMES = {
+    0x01: "MOVE_ARM",
+    0x02: "OPEN_GRIPPER",
+    0x03: "CLOSE_GRIPPER",
+    0x04: "LIFT_ARM",
+    0x05: "PLACE_DONE",
+}
+
+def decode_robot_packets(bit_tensor):
+    raw_bytes = np.packbits(bit_tensor.squeeze(0).cpu().numpy().astype(np.uint8))
+    valid = 0
+    total = len(raw_bytes) // 4
+    lines = []
+    for i in range(total):
+        hdr, op, ang, frc = raw_bytes[4*i : 4*i + 4]
+        is_ok = (hdr == HEADER) and (op in OP_NAMES)
+        valid += int(is_ok)
+        name = OP_NAMES.get(int(op), f"UNKNOWN(0x{op:02X})")
+        tag = "OK" if is_ok else "INVALID"
+        prefix = "[PROMPT]" if i < 2 else "[GEN]   "
+        lines.append(f"{prefix} Pkt {i}: [{tag}] hdr=0x{hdr:02X} | {name:13s} | angle={ang:3d}° | force={frc:3d}")
+    return lines, (valid / max(total, 1)) * 100.0
+
+prompt_bytes = np.array([
+    HEADER, OP_OPEN, 0,  0,
+    HEADER, OP_MOVE, 80, 0,
+], dtype=np.uint8)
+prompt_bits = torch.tensor(np.unpackbits(prompt_bytes), dtype=torch.long).unsqueeze(0).to(device)
+
+gen_bits = generate_bits(model, prompt_bits, n_new_bits=160, temperature=0.3)
+lines, validity = decode_robot_packets(gen_bits)
+
+print("\n".join(lines))
+print(f"\nBinary MCP Packet Validity: {validity:.1f}%")</pre>
+          </div>
+        </div>
+
+        <!-- CELL 5.4 -->
+        <div class="card">
+          <h3>Cell 5.4 — Mở rộng: Đổi sang BẤT KỲ File nào (Text, Code, <code>.exe</code>)</h3>
+          <p class="muted" style="font-size:14px;">
+            Vì toàn bộ kiến trúc chỉ làm việc trên chuỗi bit <code>0/1</code>, để train trên bất kỳ file nào khác (file Python, file log, hay file thực thi <code>.exe</code>), bạn chỉ cần thay đúng 1 dòng tạo <code>all_bits</code> ở Cell 5.1 bằng <code>file_to_bits(...)</code>!
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>filepath</code></td>
+                <td><code>str</code></td>
+                <td>Đường dẫn bất kỳ file nào đã upload lên Colab (<code>.txt</code>, <code>.py</code>, <code>.bin</code>, <code>.exe</code>...).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>any_train_loader</code></td>
+                <td><code>DataLoader</code> → <code>(B, 256)</code> <code>int64</code></td>
+                <td>DataLoader chuẩn đầu vào trực tiếp cho Cell 5.2 (không sửa 1 dòng nào của <code>BitLLM</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 5.4 — Universal Any-File Loader</span>
+              <button class="btn" onclick="copyCodeById('cell5_4', this)">Copy Cell</button>
+            </div>
+            <pre id="cell5_4">def make_any_file_loader(filepath, block_size=256, batch_size=64, stride_bits=64, max_bytes=200_000):
+    raw_bits = file_to_bits(filepath, max_bytes=max_bytes)
+    ds = AlignedBitDataset(raw_bits, block_size=block_size, stride_bits=stride_bits)
+    return DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=True)
+
+any_train_loader = make_any_file_loader("sample.txt")
+print("Universal file batch shape:", next(iter(any_train_loader)).shape)</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🎉 Hoàn thành BitLLM v1! Hướng nâng cấp tiếp theo cho Robotics</h3>
+          <ul class="checklist">
+            <li>1. <b>Chạy Cell 5.1 → 5.3 trên Colab:</b> Quan sát <code>Val BPB</code> giảm mạnh và kiểm tra xem gói <code>Pkt 2</code> sinh ra có tự khớp <code>CLOSE_GRIPPER | angle=80° | force=100</code> không!</li>
+            <li>2. <b>Thêm Sensor Input (Observation Conditioning):</b> Ghép thêm byte cảm biến (tọa độ vật thể <code>(x, y, z)</code> hoặc vector từ camera) làm các gói prefix trước gói lệnh hành động → biến <code>BitLLM</code> thành một <b>Binary VLA (Vision-Language-Action)</b> thực thụ!</li>
+            <li>3. <b>MSB-Weighted Loss + CRC Checksum:</b> Nhân trọng số cao hơn cho các bit cao nhất (MSB) của góc khớp trong <code>BCEWithLogitsLoss</code> và thêm 1 byte Checksum ở cuối gói 32-bit để lọc gói lỗi trước khi đẩy ra động cơ thật.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 4 (ARCHIVE) ==================== -->
+      <section id="step4" class="step-section">
+        <span class="hero-tag">BƯỚC 4 / 5 • HIERARCHICAL DECODING &amp; LOSS</span>
+        <span class="hero-tag robot">🤖 MegaByte-style BitLLM</span>
+        <h2>Local Bit Decoder, Full <code>BitLLM</code> &amp; Binary Cross-Entropy Loss</h2>
+        <p class="muted">
+          Ở Bước 3, <code>PatchTransformerBackbone</code> cho ra 1 vector ngữ cảnh <code>h[:, p, :]</code> cho mỗi patch 8-bit. Ở Bước 4, ta xây <b>Local Bit Decoder</b> để giải mã ngược mỗi vector patch thành <b>8 xác suất bit liên tiếp</b> — hoàn thiện kiến trúc <b>Hierarchical BitLLM</b> (tương tự MegaByte của Meta) mà không bị rò rỉ bất kỳ bit tương lai nào.
+        </p>
+
+        <!-- VISUAL FLOWCHART -->
+        <div class="card">
+          <h3>1. Sơ đồ kiến trúc Full <code>BitLLM</code> (Chống rò rỉ bit bằng Double Right-Shift)</h3>
+          <p class="muted" style="font-size:14px;">
+            Vì <code>h_global[:, p]</code> đã đọc cả 8 bit của Patch <code>p</code>, để dự đoán 8 bit của Patch <code>p</code> mà <b>không ăn gian</b>, ta thực hiện 2 phép dịch phải (shift right):
+            (1) Điều kiện hóa Patch <code>p</code> bằng <code>h_global[:, p - 1]</code> (quá khứ các patch trước), và (2) bên trong Patch <code>p</code>, dịch phải 1 bit để bit thứ <code>k</code> chỉ thấy các bit <code>0..k-1</code> cùng patch.
+          </p>
+
+          <div class="diagram-panel">
+            <div class="diagram-title">End-to-End Hierarchical BitLLM Dataflow (L = 256 bits, P = 32 patches, K = 8 bits/patch)</div>
+            <svg viewBox="0 0 880 285" xmlns="http://www.w3.org/2000/svg">
+              <!-- Input Bits -->
+              <rect x="10" y="112" width="115" height="54" rx="8" fill="#182245" stroke="#60a5fa" stroke-width="1.6"/>
+              <text x="67" y="135" fill="#e8eefc" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">bits</text>
+              <text x="67" y="153" fill="#9aa8d0" font-size="11" font-family="monospace" text-anchor="middle">(B, L=256)</text>
+
+              <!-- Split to Global (Top) and Local (Bottom) -->
+              <path d="M 125 128 L 155 128 L 155 52 L 185 52" fill="none" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+              <path d="M 125 150 L 155 150 L 155 218 L 185 218" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+              <!-- GLOBAL PATH (TOP) -->
+              <rect x="188" y="22" width="150" height="58" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+              <text x="263" y="46" fill="#bfdbfe" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">BitConvEncoder</text>
+              <text x="263" y="64" fill="#93c5fd" font-size="10.5" font-family="monospace" text-anchor="middle">(B, 32, 128)</text>
+              <line x1="338" y1="52" x2="368" y2="52" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <rect x="371" y="22" width="170" height="58" rx="8" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.6"/>
+              <text x="456" y="45" fill="#ede9fe" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">PatchTransformer</text>
+              <text x="456" y="64" fill="#c4b5fd" font-size="10.5" font-family="monospace" text-anchor="middle">h_global (B, 32, 128)</text>
+              <line x1="541" y1="52" x2="572" y2="52" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <rect x="575" y="22" width="150" height="58" rx="8" fill="#3b0764" stroke="#f472b6" stroke-width="1.5"/>
+              <text x="650" y="44" fill="#fce7f3" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">Shift Right Patches</text>
+              <text x="650" y="62" fill="#f9a8d4" font-size="10" font-family="monospace" text-anchor="middle">[BOS_p, h₀..h₃₀]</text>
+
+              <!-- Down arrow from Global Shift to Fusion -->
+              <path d="M 650 80 L 650 132 L 560 132 L 560 185" fill="none" stroke="#f472b6" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+              <text x="660" y="114" fill="#f9a8d4" font-size="10.5" font-family="monospace">global_cond</text>
+              <text x="660" y="128" fill="#f9a8d4" font-size="10" font-family="monospace">(B·32, 1, 64)</text>
+
+              <!-- LOCAL PATH (BOTTOM) -->
+              <rect x="188" y="188" width="150" height="58" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+              <text x="263" y="211" fill="#d1fae5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">Reshape Patches</text>
+              <text x="263" y="230" fill="#6ee7b7" font-size="10.5" font-family="monospace" text-anchor="middle">(B·32, K=8)</text>
+              <line x1="338" y1="218" x2="368" y2="218" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+              <rect x="371" y="188" width="148" height="58" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+              <text x="445" y="210" fill="#d1fae5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">Shift Right Bits</text>
+              <text x="445" y="229" fill="#6ee7b7" font-size="10" font-family="monospace" text-anchor="middle">[BOS_b, b₀..b₆]</text>
+              <line x1="519" y1="218" x2="546" y2="218" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+              <!-- LocalBitDecoder -->
+              <rect x="548" y="185" width="176" height="66" rx="10" fill="#172554" stroke="#fbbf24" stroke-width="1.8"/>
+              <text x="636" y="208" fill="#fde68a" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">LocalBitDecoder</text>
+              <text x="636" y="225" fill="#fcd34d" font-size="10" font-family="monospace" text-anchor="middle">2-layer Causal Attn (K=8)</text>
+              <text x="636" y="241" fill="#9aa8d0" font-size="10" font-family="monospace" text-anchor="middle">+ Linear(64 → 1)</text>
+              <line x1="724" y1="218" x2="752" y2="218" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <!-- Output Logits & Loss -->
+              <rect x="755" y="188" width="115" height="58" rx="8" fill="#182245" stroke="#34d399" stroke-width="1.8"/>
+              <text x="812" y="211" fill="#34d399" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">logits</text>
+              <text x="812" y="230" fill="#a7f3d0" font-size="10.5" font-family="monospace" text-anchor="middle">(B, L=256)</text>
+            </svg>
+          </div>
+
+          <div class="note-box">
+            <b>Loss &amp; Chỉ số nén (Bits-Per-Bit):</b> Dùng <code>F.binary_cross_entropy_with_logits(logits, bits.float())</code>. Ở khởi tạo ngẫu nhiên (đoán 50/50), loss lý thuyết bằng <code>ln(2) ≈ 0.6931</code> (tức <b>1.00 bit/bit</b>). Khi loss tụt xuống dưới <code>0.693</code>, mô hình đang thực sự nén được cấu trúc dữ liệu/lệnh robot! Với Robotics, sau này ta có thể nhân thêm <b>trọng số loss</b> cao hơn cho các bit trọng số lớn (MSB) hoặc byte Opcode.
+          </div>
+        </div>
+
+        <!-- CELL 4.1 -->
+        <div class="card">
+          <h3>Cell 4.1 — <code>LocalBitDecoder</code></h3>
+          <p class="muted" style="font-size:14px;">
+            Một Transformer nhân quả siêu nhẹ (2 layers, <code>d_local = 64</code>) chạy song song trên toàn bộ <code>B × P</code> patch, mỗi patch chỉ dài đúng <code>K = 8</code> bước nên cực kỳ nhanh trên GPU.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input 1</span></td>
+                <td><code>global_cond</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Ngữ cảnh toàn cục đã dịch phải 1 patch (<code>global_cond[:, p]</code> chỉ chứa thông tin của các patch <code>0..p-1</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Input 2</span></td>
+                <td><code>target_bits</code></td>
+                <td><code>(B, L)</code><br/><code>int64 (0/1)</code></td>
+                <td>Chuỗi bit gốc (<code>L = P × patch_size</code>). Bên trong decoder sẽ tự dịch phải 1 bit (chèn token <code>BOS_bit = 2</code> ở vị trí 0 của mỗi patch) để teacher-forcing không rò rỉ.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>logits</code></td>
+                <td><code>(B, L)</code><br/><code>float32 / bf16</code></td>
+                <td>Logit chưa qua Sigmoid cho từng bit; <code>sigmoid(logits[b, t])</code> là xác suất $P(\text{bit}_t = 1 \mid \text{bit}_{&lt;t})$.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 4.1 — LocalBitDecoder</span>
+              <button class="btn" onclick="copyCodeById('cell4_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell4_1">class LocalBitDecoder(nn.Module):
+    def __init__(self, d_global=128, d_local=64, patch_size=8, n_layers=2, n_heads=4, dropout=0.1):
+        super().__init__()
+        self.patch_size = patch_size
+        self.global_proj = nn.Linear(d_global, d_local)
+        self.bit_emb = nn.Embedding(3, d_local)
+        self.bit_pos_emb = nn.Embedding(patch_size, d_local)
+        self.blocks = nn.ModuleList([
+            TransformerBlock(d_local, n_heads, dropout=dropout)
+            for _ in range(n_layers)
+        ])
+        self.ln_f = nn.LayerNorm(d_local)
+        self.head = nn.Linear(d_local, 1)
+
+    def forward(self, global_cond, target_bits):
+        B, P, _ = global_cond.shape
+        K = self.patch_size
+
+        bit_patches = target_bits.view(B * P, K)
+        bos = torch.full((B * P, 1), 2, dtype=torch.long, device=target_bits.device)
+        shifted_bits = torch.cat([bos, bit_patches[:, :-1]], dim=1)
+
+        cond = self.global_proj(global_cond).reshape(B * P, 1, -1)
+        pos = torch.arange(K, device=target_bits.device)
+        x = self.bit_emb(shifted_bits) + self.bit_pos_emb(pos) + cond
+
+        for block in self.blocks:
+            x = block(x)
+        logits = self.head(self.ln_f(x)).squeeze(-1)
+        return logits.view(B, P * K)</pre>
+          </div>
+        </div>
+
+        <!-- CELL 4.2 -->
+        <div class="card">
+          <h3>Cell 4.2 — <code>BitLLM</code> (Full Architecture + Loss)</h3>
+          <p class="muted" style="font-size:14px;">
+            Gắn kết toàn bộ 3 module: <code>BitConvEncoder</code> (Bước 2) → <code>PatchTransformerBackbone</code> (Bước 3) → Shift-right patch conditioning → <code>LocalBitDecoder</code> (Bước 4).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>bits</code></td>
+                <td><code>(B, L)</code><br/><code>int64 (0/1)</code></td>
+                <td>Chuỗi bit thô, yêu cầu <code>L % patch_size == 0</code> (vd: 256 bits = 32 bytes = 8 gói lệnh robot 32-bit).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 1</span></td>
+                <td><code>logits</code></td>
+                <td><code>(B, L)</code><br/><code>float32 / bf16</code></td>
+                <td>Logit dự đoán cho toàn bộ <code>L</code> bit.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output 2</span></td>
+                <td><code>loss</code></td>
+                <td><code>()</code> scalar<br/><code>float32</code></td>
+                <td>Binary Cross-Entropy loss trung bình trên mọi bit (trả về nếu <code>return_loss=True</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 4.2 — Full BitLLM</span>
+              <button class="btn" onclick="copyCodeById('cell4_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell4_2">class BitLLM(nn.Module):
+    def __init__(
+        self,
+        patch_size=8,
+        d_global=128,
+        d_local=64,
+        n_global_layers=4,
+        n_local_layers=2,
+        n_heads=4,
+        max_patches=256,
+        dropout=0.1,
+    ):
+        super().__init__()
+        self.patch_size = patch_size
+        self.max_bits = max_patches * patch_size
+        self.encoder = BitConvEncoder(patch_size=patch_size, d_model=d_global)
+        self.backbone = PatchTransformerBackbone(
+            d_model=d_global,
+            n_layers=n_global_layers,
+            n_heads=n_heads,
+            max_patches=max_patches,
+            dropout=dropout,
+        )
+        self.bos_patch = nn.Parameter(torch.zeros(1, 1, d_global))
+        self.decoder = LocalBitDecoder(
+            d_global=d_global,
+            d_local=d_local,
+            patch_size=patch_size,
+            n_layers=n_local_layers,
+            n_heads=n_heads,
+            dropout=dropout,
+        )
+
+    def forward(self, bits, return_loss=False):
+        B, L = bits.shape
+        assert L % self.patch_size == 0
+
+        patch_embs = self.encoder(bits)
+        h_global = self.backbone(patch_embs)
+
+        bos = self.bos_patch.expand(B, 1, -1)
+        global_cond = torch.cat([bos, h_global[:, :-1, :]], dim=1)
+        logits = self.decoder(global_cond, bits)
+
+        if not return_loss:
+            return logits
+        loss = F.binary_cross_entropy_with_logits(logits, bits.float())
+        return logits, loss</pre>
+          </div>
+        </div>
+
+        <!-- CELL 4.3 -->
+        <div class="card">
+          <h3>Cell 4.3 — <code>generate_bits</code> (Autoregressive Bit-by-Bit Inference)</h3>
+          <p class="muted" style="font-size:14px;">
+            Hàm sinh dữ liệu từng bit một từ một chuỗi bit mồi (<code>prompt_bits</code>) — ví dụ đưa vào 1 byte Header lệnh robot <code>0xF0</code> để mô hình tự sinh tiếp Opcode, Góc khớp, và Lực kẹp.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input 1</span></td>
+                <td><code>model</code></td>
+                <td><code>BitLLM</code></td>
+                <td>Mô hình ở chế độ <code>eval()</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Input 2</span></td>
+                <td><code>prompt_bits</code></td>
+                <td><code>(1, L_prompt)</code> <code>int64</code></td>
+                <td>Chuỗi bit khởi đầu (độ dài bất kỳ, sẽ tự pad tạm sang bội số của <code>patch_size</code> ở bước cuối).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Input 3</span></td>
+                <td><code>n_new_bits, temperature</code></td>
+                <td><code>int, float</code></td>
+                <td>Số bit muốn sinh thêm (vd: <code>32</code> cho 1 gói lệnh robot) và nhiệt độ sampling (<code>&lt;1.0</code> an toàn/chắc chắn hơn, <code>1.0</code> sampling chuẩn).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>out_bits</code></td>
+                <td><code>(1, L_prompt + n_new_bits)</code> <code>int64</code></td>
+                <td>Toàn bộ chuỗi bit mồi + các bit mới sinh. Dùng <code>np.packbits(...)</code> để đổi ngược lại thành bytes/file/lệnh robot.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 4.3 — Autoregressive Bit Generator</span>
+              <button class="btn" onclick="copyCodeById('cell4_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell4_3">@torch.no_grad()
+def generate_bits(model, prompt_bits, n_new_bits=64, temperature=1.0):
+    model.eval()
+    seq = prompt_bits.clone()
+    K = model.patch_size
+
+    for _ in range(n_new_bits):
+        if seq.size(1) >= model.max_bits:
+            ctx = seq[:, -(model.max_bits - K):]
+        else:
+            ctx = seq
+
+        cur_len = ctx.size(1)
+        pad_len = K - (cur_len % K)
+        padded = F.pad(ctx, (0, pad_len), value=0)
+
+        logits = model(padded)
+        next_logit = logits[:, cur_len] / max(temperature, 1e-5)
+        prob = torch.sigmoid(next_logit)
+        next_bit = torch.bernoulli(prob).long().unsqueeze(1)
+        seq = torch.cat([seq, next_bit], dim=1)
+
+    return seq</pre>
+          </div>
+        </div>
+
+        <!-- CELL 4.4 -->
+        <div class="card">
+          <h3>Cell 4.4 — Full Model Verification &amp; Strict Bit-Level Causality Test</h3>
+          <p class="muted" style="font-size:14px;">
+            Kiểm chứng 3 tiêu chí trước khi train: (1) Tổng số tham số gọn nhẹ cho Colab, (2) Loss khởi tạo xấp xỉ <code>ln(2) ≈ 0.693</code>, và (3) <b>Strict bit-level causality</b>: lật bit thứ <code>t = 100</code> không được làm thay đổi bất kỳ logit nào tại vị trí <code>0..100</code>!
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>x_batch</code></td>
+                <td><code>(32, 256)</code> <code>int64</code></td>
+                <td>Batch bitstream từ Bước 1.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>n_params, loss, bpb, max_diff</code></td>
+                <td><code>int, float, float, float</code></td>
+                <td><code>bpb = loss / ln(2) ≈ 1.00</code> ở init; <code>max_diff == 0.0</code> khẳng định 0% leakage ở cấp độ từng bit đơn lẻ.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 4.4 — Full BitLLM Verification</span>
+              <button class="btn" onclick="copyCodeById('cell4_4', this)">Copy Cell</button>
+            </div>
+            <pre id="cell4_4">import math
+
+model = BitLLM(
+    patch_size=8,
+    d_global=128,
+    d_local=64,
+    n_global_layers=4,
+    n_local_layers=2,
+    n_heads=4,
+    max_patches=256,
+).to(device)
+model.eval()
+
+n_params = sum(p.numel() for p in model.parameters())
+print(f"Total parameters: {n_params:,}")
+
+x_gpu = x_batch.to(device)
+with torch.no_grad():
+    logits, loss = model(x_gpu, return_loss=True)
+print(f"Logits shape: {logits.shape} | Init loss: {loss.item():.4f} | BPB: {loss.item() / math.log(2):.4f}")
+
+t = 100
+x_flip = x_gpu[:1].clone()
+x_flip[0, t] ^= 1
+with torch.no_grad():
+    l_orig = model(x_gpu[:1])
+    l_flip = model(x_flip)
+
+max_diff = (l_orig[:, :t + 1] - l_flip[:, :t + 1]).abs().max().item()
+print(f"Strict bit-level causality check (bits 0..{t}): {max_diff:.1e}")</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>✅ Xác nhận trước khi sang Bước 5 (Bước cuối!)</h3>
+          <ul class="checklist">
+            <li>1. Chạy 4 cells trên Colab: thấy <code>Total parameters</code> (~920K tham số — siêu nhẹ cho Colab!), <code>Init loss ≈ 0.693</code> (<code>BPB ≈ 1.00</code>).</li>
+            <li>2. <code>Strict bit-level causality check</code> in ra <code>0.0e+00</code>.</li>
+            <li>3. Nhắn mình để lên <b>Bước 5: Training Loop trên Colab + Tạo Synthetic Robotics MCP Dataset</b> để train mô hình thật và xem nó tự sinh chuỗi gói lệnh robot 32-bit hợp lệ từ từng bit `0/1`!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 3 (ARCHIVE) ==================== -->
+      <section id="step3" class="step-section">
+        <span class="hero-tag">BƯỚC 3 / 5 • GLOBAL CONTEXT</span>
+        <span class="hero-tag robot">🤖 Multi-Packet Robotics Reasoning</span>
+        <h2>Causal Transformer Backbone trên chuỗi Patch</h2>
+        <p class="muted">
+          Ở Bước 2, <code>BitConvEncoder</code> đã nén chuỗi bit thô thành chuỗi patch có receptive field cục bộ (3 patch gần nhất). Ở Bước 3, ta đặt một <b>Pre-LN Causal Transformer</b> lên trên chuỗi patch để mô hình hóa <b>long-range dependencies</b> trên toàn bộ file hoặc toàn bộ chuỗi gói lệnh robot (ví dụ: nhớ lệnh <code>MOVE_ARM</code> cách đây 5 bước để quyết định bước kế tiếp là <code>CLOSE_GRIPPER</code>).
+        </p>
+
+        <div class="card">
+          <h3>1. Sơ đồ kiến trúc: Từ <code>TransformerBlock</code> đến <code>Backbone</code></h3>
+          <p class="muted" style="font-size:14px;">
+            Transformer thực chất chỉ là <b>1 block duy nhất được lặp lại N lần</b> (ở đây <code>N = 4</code>). Mỗi block làm đúng 2 việc: (1) <b>Attention</b> để các patch "nói chuyện" với các patch quá khứ, và (2) <b>MLP</b> để từng patch tự biến đổi đặc trưng của riêng nó.
+          </p>
+
+          <div class="diagram-grid">
+            <!-- SVG 1: TransformerBlock (Pre-LN) -->
+            <div class="diagram-panel">
+              <div class="diagram-title">Bên trong 1 TransformerBlock (Pre-LN)</div>
+              <svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+                  </marker>
+                  <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                  </marker>
+                </defs>
+
+                <!-- Input -->
+                <rect x="105" y="10" width="150" height="34" rx="8" fill="#182245" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="180" y="31" fill="#e8eefc" font-size="12" font-family="monospace" text-anchor="middle">Input x (B, P, 128)</text>
+
+                <!-- Line down -->
+                <line x1="180" y1="44" x2="180" y2="70" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- Residual Bypass 1 -->
+                <path d="M 180 56 L 320 56 L 320 198 L 200 198" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrG)"/>
+                <text x="326" y="130" fill="#34d399" font-size="10.5" font-family="sans-serif" transform="rotate(90 326 130)" text-anchor="middle">Residual (+ x)</text>
+
+                <!-- LayerNorm 1 -->
+                <rect x="115" y="72" width="130" height="32" rx="8" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="180" y="92" fill="#ddd6fe" font-size="12" font-family="monospace" text-anchor="middle">LayerNorm (128)</text>
+                <line x1="180" y1="104" x2="180" y2="124" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- CausalSelfAttention -->
+                <rect x="75" y="126" width="210" height="40" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.8"/>
+                <text x="180" y="144" fill="#bfdbfe" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">CausalSelfAttention</text>
+                <text x="180" y="159" fill="#93c5fd" font-size="10.5" font-family="sans-serif" text-anchor="middle">Trộn thông tin giữa các patch ≤ p</text>
+                <line x1="180" y1="166" x2="180" y2="184" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- Add 1 -->
+                <circle cx="180" cy="198" r="13" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+                <text x="180" y="203" fill="#a7f3d0" font-size="16" font-weight="bold" text-anchor="middle">+</text>
+                <line x1="180" y1="211" x2="180" y2="236" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- Residual Bypass 2 -->
+                <path d="M 180 222 L 320 222 L 320 342 L 200 342" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrG)"/>
+                <text x="326" y="284" fill="#34d399" font-size="10.5" font-family="sans-serif" transform="rotate(90 326 284)" text-anchor="middle">Residual (+ x)</text>
+
+                <!-- LayerNorm 2 -->
+                <rect x="115" y="238" width="130" height="32" rx="8" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="180" y="258" fill="#ddd6fe" font-size="12" font-family="monospace" text-anchor="middle">LayerNorm (128)</text>
+                <line x1="180" y1="270" x2="180" y2="288" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- MLP -->
+                <rect x="75" y="290" width="210" height="40" rx="8" fill="#1f2937" stroke="#fbbf24" stroke-width="1.6"/>
+                <text x="180" y="308" fill="#fde68a" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">MLP (128 → 512 → 128)</text>
+                <text x="180" y="323" fill="#fcd34d" font-size="10.5" font-family="sans-serif" text-anchor="middle">Linear + GELU + Linear (từng patch)</text>
+                <line x1="180" y1="330" x2="180" y2="342" stroke="#60a5fa" stroke-width="1.8"/>
+
+                <!-- Add 2 -->
+                <circle cx="180" cy="342" r="13" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+                <text x="180" y="347" fill="#a7f3d0" font-size="16" font-weight="bold" text-anchor="middle">+</text>
+                <line x1="180" y1="355" x2="180" y2="372" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- Output -->
+                <text x="180" y="390" fill="#34d399" font-size="12" font-family="monospace" text-anchor="middle">Output x (B, P, 128)</text>
+              </svg>
+            </div>
+
+            <!-- SVG 2: Full Backbone -->
+            <div class="diagram-panel">
+              <div class="diagram-title">PatchTransformerBackbone (N = 4 Layers)</div>
+              <svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+                <!-- Patch Embs -->
+                <rect x="30" y="14" width="145" height="36" rx="8" fill="#182245" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="102" y="30" fill="#e8eefc" font-size="11.5" font-family="monospace" text-anchor="middle">patch_embs</text>
+                <text x="102" y="44" fill="#9aa8d0" font-size="10.5" font-family="monospace" text-anchor="middle">(B, P, 128)</text>
+
+                <!-- Pos Emb -->
+                <rect x="195" y="14" width="145" height="36" rx="8" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="267" y="30" fill="#ddd6fe" font-size="11.5" font-family="monospace" text-anchor="middle">pos_emb(0..P-1)</text>
+                <text x="267" y="44" fill="#c4b5fd" font-size="10.5" font-family="monospace" text-anchor="middle">(P, 128)</text>
+
+                <!-- Merge to + -->
+                <line x1="102" y1="50" x2="167" y2="78" stroke="#60a5fa" stroke-width="1.6"/>
+                <line x1="267" y1="50" x2="193" y2="78" stroke="#a78bfa" stroke-width="1.6"/>
+                <circle cx="180" cy="82" r="13" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+                <text x="180" y="87" fill="#a7f3d0" font-size="16" font-weight="bold" text-anchor="middle">+</text>
+                <line x1="180" y1="95" x2="180" y2="116" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+                <!-- 4 Stacked Blocks -->
+                <rect x="70" y="118" width="220" height="36" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="180" y="140" fill="#dbeafe" font-size="12" font-family="monospace" text-anchor="middle">TransformerBlock 0</text>
+                <line x1="180" y1="154" x2="180" y2="170" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+                <rect x="70" y="172" width="220" height="36" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="180" y="194" fill="#dbeafe" font-size="12" font-family="monospace" text-anchor="middle">TransformerBlock 1</text>
+                <line x1="180" y1="208" x2="180" y2="224" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+                <rect x="70" y="226" width="220" height="36" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="180" y="248" fill="#dbeafe" font-size="12" font-family="monospace" text-anchor="middle">TransformerBlock 2</text>
+                <line x1="180" y1="262" x2="180" y2="278" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+                <rect x="70" y="280" width="220" height="36" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="180" y="302" fill="#dbeafe" font-size="12" font-family="monospace" text-anchor="middle">TransformerBlock 3</text>
+                <line x1="180" y1="316" x2="180" y2="334" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#arr)"/>
+
+                <!-- Final LN -->
+                <rect x="105" y="336" width="150" height="30" rx="8" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="180" y="355" fill="#ddd6fe" font-size="12" font-family="monospace" text-anchor="middle">Final LayerNorm</text>
+
+                <!-- Output -->
+                <text x="180" y="390" fill="#34d399" font-size="12" font-family="monospace" text-anchor="middle">Contextual States h (B, P, 128)</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="concept-list">
+            <div class="concept-item">
+              <strong>1. LayerNorm là gì?</strong>
+              Chuẩn hóa từng vector patch độc lập theo chiều <code>D = 128</code> (đưa về mean = 0, std = 1, rồi scale/shift bằng 2 tham số học được <code>γ, β</code>). Khác BatchNorm ở chỗ không phụ thuộc batch size và cực kỳ ổn định cho dữ liệu chuỗi.
+            </div>
+            <div class="concept-item">
+              <strong>2. Residual Connection (+ x)</strong>
+              Đường nối tắt cộng thẳng đầu vào với đầu ra của mỗi tầng. Giúp gradient chảy thẳng về các lớp đầu khi backprop (tránh vanishing gradient) — mỗi block chỉ cần học phần "cập nhật" <code>Δx</code>.
+            </div>
+            <div class="concept-item">
+              <strong>3. Positional Embedding</strong>
+              Attention bản chất không phân biệt thứ tự (nhìn chuỗi như một tập hợp). Cộng <code>pos_emb</code> giúp mô hình biết patch nào đứng trước/sau — đặc biệt sống còn với gói lệnh robot (vị trí byte quyết định nó là Header hay Góc khớp).
+            </div>
+          </div>
+        </div>
+
+        <!-- VISUAL DIAGRAM 2: MULTI-HEAD CAUSAL SELF-ATTENTION -->
+        <div class="card">
+          <h3>2. Giải phẫu <code>CausalSelfAttention</code>: Q, K, V, Multi-Head &amp; Causal Mask</h3>
+          <p class="muted" style="font-size:14px;">
+            Tại mỗi vị trí patch <code>p</code>, Self-Attention trả lời câu hỏi: <i>"Trong tất cả các patch quá khứ <code>0..p</code>, tôi nên chú ý (attend) vào patch nào nhiều nhất để cập nhật trạng thái hiện tại?"</i>
+          </p>
+
+          <div class="diagram-panel" style="margin-bottom:16px;">
+            <div class="diagram-title">Luồng Tensor bên trong CausalSelfAttention (D = 128, H = 4 heads, d_head = 32)</div>
+            <svg viewBox="0 0 880 175" xmlns="http://www.w3.org/2000/svg">
+              <!-- Input -->
+              <rect x="10" y="55" width="110" height="54" rx="8" fill="#182245" stroke="#60a5fa" stroke-width="1.5"/>
+              <text x="65" y="78" fill="#e8eefc" font-size="12" font-family="monospace" text-anchor="middle">x</text>
+              <text x="65" y="96" fill="#9aa8d0" font-size="11" font-family="monospace" text-anchor="middle">(B, P, 128)</text>
+              <line x1="120" y1="82" x2="152" y2="82" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <!-- qkv_proj -->
+              <rect x="155" y="45" width="130" height="74" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.6"/>
+              <text x="220" y="68" fill="#bfdbfe" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">qkv_proj</text>
+              <text x="220" y="86" fill="#93c5fd" font-size="10.5" font-family="monospace" text-anchor="middle">Linear(128→384)</text>
+              <text x="220" y="104" fill="#9aa8d0" font-size="10.5" font-family="sans-serif" text-anchor="middle">Tách thành Q, K, V</text>
+
+              <!-- Split arrows to Q, K, V -->
+              <line x1="285" y1="62" x2="325" y2="32" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr)"/>
+              <line x1="285" y1="82" x2="325" y2="82" stroke="#f472b6" stroke-width="1.5" marker-end="url(#arr)"/>
+              <line x1="285" y1="102" x2="325" y2="132" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr)"/>
+
+              <!-- Q K V boxes -->
+              <rect x="328" y="14" width="138" height="36" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.4"/>
+              <text x="397" y="30" fill="#e0f2fe" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">Q (Query)</text>
+              <text x="397" y="43" fill="#7dd3fc" font-size="10" font-family="monospace" text-anchor="middle">(B, 4, P, 32)</text>
+
+              <rect x="328" y="64" width="138" height="36" rx="7" fill="#500724" stroke="#f472b6" stroke-width="1.4"/>
+              <text x="397" y="80" fill="#fce7f3" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">K (Key)</text>
+              <text x="397" y="93" fill="#f9a8d4" font-size="10" font-family="monospace" text-anchor="middle">(B, 4, P, 32)</text>
+
+              <rect x="328" y="114" width="138" height="36" rx="7" fill="#064e3b" stroke="#34d399" stroke-width="1.4"/>
+              <text x="397" y="130" fill="#d1fae5" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">V (Value)</text>
+              <text x="397" y="143" fill="#6ee7b7" font-size="10" font-family="monospace" text-anchor="middle">(B, 4, P, 32)</text>
+
+              <!-- Merge to SDPA -->
+              <line x1="466" y1="32" x2="506" y2="66" stroke="#38bdf8" stroke-width="1.5"/>
+              <line x1="466" y1="82" x2="506" y2="82" stroke="#f472b6" stroke-width="1.5"/>
+              <line x1="466" y1="132" x2="506" y2="98" stroke="#34d399" stroke-width="1.5"/>
+
+              <!-- SDPA Box -->
+              <rect x="508" y="34" width="192" height="96" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.8"/>
+              <text x="604" y="56" fill="#ede9fe" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">Scaled Dot-Product</text>
+              <text x="604" y="75" fill="#c4b5fd" font-size="11" font-family="monospace" text-anchor="middle">softmax(QKᵀ/√32 + Mask) · V</text>
+              <text x="604" y="96" fill="#fbbf24" font-size="10.5" font-family="sans-serif" text-anchor="middle">is_causal=True (che tương lai)</text>
+              <text x="604" y="116" fill="#9aa8d0" font-size="10.5" font-family="monospace" text-anchor="middle">Out: (B, 4, P, 32)</text>
+
+              <!-- Arrow to Concat + out_proj -->
+              <line x1="700" y1="82" x2="732" y2="82" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <!-- Concat + out_proj -->
+              <rect x="735" y="45" width="135" height="74" rx="8" fill="#182245" stroke="#34d399" stroke-width="1.6"/>
+              <text x="802" y="68" fill="#d1fae5" font-size="11.5" font-weight="bold" font-family="monospace" text-anchor="middle">Concat 4 Heads</text>
+              <text x="802" y="86" fill="#93c5fd" font-size="10.5" font-family="monospace" text-anchor="middle">+ out_proj</text>
+              <text x="802" y="105" fill="#34d399" font-size="11" font-family="monospace" text-anchor="middle">(B, P, 128)</text>
+            </svg>
+          </div>
+
+          <div class="diagram-grid">
+            <div class="diagram-panel">
+              <div class="diagram-title">Ý nghĩa của Q, K, V &amp; 4 Attention Heads</div>
+              <p style="font-size:13.5px; margin-bottom:10px;">
+                • <b>Query (Q):</b> "Tôi đang tìm thông tin gì?"<br/>
+                • <b>Key (K):</b> "Tôi đang chứa loại thông tin gì?"<br/>
+                • <b>Value (V):</b> "Nội dung thực sự tôi sẽ truyền đi nếu khớp!"<br/>
+                Điểm tương đồng <code>Q · Kᵀ / √d_head</code> quyết định trọng số trộn các vector <code>V</code>.
+              </p>
+              <p style="font-size:13.5px; margin-bottom:0; color:var(--muted);">
+                <b>Tại sao chia 4 Heads (mỗi head 32 chiều) thay vì 1 Head 128 chiều?</b><br/>
+                Để 4 head chạy song song và học 4 kiểu quan hệ khác nhau cùng lúc — ví dụ trong chuỗi lệnh robot: Head 0 theo dõi <i>Header gói lệnh</i>, Head 1 so sánh <i>góc khớp hiện tại với bước trước</i>, Head 2 kiểm tra <i>trạng thái kẹp gắp</i>, Head 3 bắt <i>cấu trúc cú pháp</i>.
+              </p>
+            </div>
+
+            <div class="diagram-panel">
+              <div class="diagram-title">Ma trận Causal Attention Mask (Ví dụ 4 Patch lệnh Robot)</div>
+              <table class="attn-matrix">
+                <thead>
+                  <tr>
+                    <th>Q \ K</th>
+                    <th>P0: Header</th>
+                    <th>P1: Opcode</th>
+                    <th>P2: Góc 45°</th>
+                    <th>P3: Lực 100</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>P0: Header</th>
+                    <td class="cell-hi">1.00</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                  </tr>
+                  <tr>
+                    <th>P1: Opcode</th>
+                    <td class="cell-ok">0.65</td>
+                    <td class="cell-hi">0.35</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                  </tr>
+                  <tr>
+                    <th>P2: Góc 45°</th>
+                    <td class="cell-ok">0.10</td>
+                    <td class="cell-hi">0.55</td>
+                    <td class="cell-ok">0.35</td>
+                    <td class="cell-mask">-∞ (0)</td>
+                  </tr>
+                  <tr>
+                    <th>P3: Lực 100</th>
+                    <td class="cell-ok">0.05</td>
+                    <td class="cell-hi">0.45</td>
+                    <td class="cell-ok">0.30</td>
+                    <td class="cell-ok">0.20</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p style="font-size:12px; color:var(--muted); margin-top:8px; margin-bottom:0;">
+                Nửa trên đường chéo bị gán <code>-∞</code> trước Softmax → trọng số bằng <code>0</code>. Mỗi patch chỉ attend vào chính nó và quá khứ!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- CELL 3.1 -->
+        <div class="card">
+          <h3>Cell 3.1 — <code>CausalSelfAttention</code></h3>
+          <p class="muted" style="font-size:14px;">
+            Multi-Head Causal Self-Attention dùng 1 phép projection gộp <code>qkv_proj</code> để tối ưu băng thông bộ nhớ GPU, sau đó tách thành <code>Q, K, V</code> theo <code>n_heads</code> và tính attention có mask nhân quả.
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>x</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Chuỗi patch embedding đầu vào. Mỗi vị trí <code>p ∈ [0, P-1]</code> đại diện cho 1 patch 8-bit (1 byte / 1 trường dữ liệu trong gói lệnh robot).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Init</span></td>
+                <td><code>d_model, n_heads, dropout</code></td>
+                <td><code>int, int, float</code></td>
+                <td><code>d_model</code> phải chia hết cho <code>n_heads</code>; kích thước mỗi head là <code>d_head = d_model // n_heads</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>out</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Patch representation đã tổng hợp ngữ cảnh từ toàn bộ các patch quá khứ <code>[0 .. p]</code> (nhờ <code>is_causal=True</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 3.1 — CausalSelfAttention</span>
+              <button class="btn" onclick="copyCodeById('cell3_1', this)">Copy Cell</button>
+            </div>
+            <pre id="cell3_1">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class CausalSelfAttention(nn.Module):
+    def __init__(self, d_model=128, n_heads=4, dropout=0.1):
+        super().__init__()
+        assert d_model % n_heads == 0
+        self.n_heads = n_heads
+        self.d_head = d_model // n_heads
+        self.dropout = dropout
+        self.qkv_proj = nn.Linear(d_model, 3 * d_model, bias=False)
+        self.out_proj = nn.Linear(d_model, d_model, bias=False)
+        self.resid_drop = nn.Dropout(dropout)
+
+    def forward(self, x):
+        B, P, D = x.shape
+        qkv = self.qkv_proj(x)
+        q, k, v = qkv.chunk(3, dim=-1)
+
+        q = q.view(B, P, self.n_heads, self.d_head).transpose(1, 2)
+        k = k.view(B, P, self.n_heads, self.d_head).transpose(1, 2)
+        v = v.view(B, P, self.n_heads, self.d_head).transpose(1, 2)
+
+        attn_out = F.scaled_dot_product_attention(
+            q, k, v,
+            dropout_p=self.dropout if self.training else 0.0,
+            is_causal=True,
+        )
+        attn_out = attn_out.transpose(1, 2).contiguous().view(B, P, D)
+        return self.resid_drop(self.out_proj(attn_out))</pre>
+          </div>
+        </div>
+
+        <!-- CELL 3.2 -->
+        <div class="card">
+          <h3>Cell 3.2 — <code>TransformerBlock</code></h3>
+          <p class="muted" style="font-size:14px;">
+            Một block Transformer chuẩn Pre-LN gồm 2 nhánh residual: <b>CausalSelfAttention</b> (trộn thông tin dọc theo chiều thời gian <code>P</code>) và <b>Feed-Forward MLP</b> mở rộng <code>4 × d_model</code> (biến đổi phi tuyến trên từng vị trí patch độc lập).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>x</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Hidden states từ lớp trước (hoặc từ <code>BitConvEncoder + PosEmb</code> ở layer 0).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>x</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Hidden states sau 1 vòng Attention + MLP với residual connections, giữ nguyên shape để xếp chồng nhiều tầng.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 3.2 — TransformerBlock</span>
+              <button class="btn" onclick="copyCodeById('cell3_2', this)">Copy Cell</button>
+            </div>
+            <pre id="cell3_2">class TransformerBlock(nn.Module):
+    def __init__(self, d_model=128, n_heads=4, mlp_ratio=4, dropout=0.1):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(d_model)
+        self.attn = CausalSelfAttention(d_model, n_heads, dropout)
+        self.ln2 = nn.LayerNorm(d_model)
+        self.mlp = nn.Sequential(
+            nn.Linear(d_model, mlp_ratio * d_model),
+            nn.GELU(),
+            nn.Linear(mlp_ratio * d_model, d_model),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x):
+        x = x + self.attn(self.ln1(x))
+        x = x + self.mlp(self.ln2(x))
+        return x</pre>
+          </div>
+        </div>
+
+        <!-- CELL 3.3 -->
+        <div class="card">
+          <h3>Cell 3.3 — <code>PatchTransformerBackbone</code></h3>
+          <p class="muted" style="font-size:14px;">
+            Xếp chồng <code>n_layers</code> block Transformer kèm <b>Learned Positional Embedding</b> cho từng vị trí patch. Positional embedding cực kỳ quan trọng trong binary/robotics packet vì vị trí byte quyết định vai trò trường dữ liệu (byte 0 là Header, byte 1 là Opcode, byte 2–3 là Arguments).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input</span></td>
+                <td><code>patch_embs</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Output trực tiếp từ <code>BitConvEncoder</code> ở Bước 2. Yêu cầu <code>P &lt;= max_patches</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Init</span></td>
+                <td><code>d_model, n_layers, n_heads, max_patches</code></td>
+                <td><code>int</code></td>
+                <td><code>max_patches</code> là độ dài ngữ cảnh tối đa tính theo số patch (vd: <code>256</code> patches = <code>2048</code> bits = 64 gói lệnh robot 32-bit).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>h</code></td>
+                <td><code>(B, P, D)</code><br/><code>float32 / bf16</code></td>
+                <td>Contextualized patch states <code>h[:, p, :]</code> — chứa toàn bộ thông tin đã nén từ patch <code>0..p</code>, sẵn sàng làm điều kiện (conditioning) cho <b>Local Bit Decoder</b> ở Bước 4.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 3.3 — PatchTransformerBackbone</span>
+              <button class="btn" onclick="copyCodeById('cell3_3', this)">Copy Cell</button>
+            </div>
+            <pre id="cell3_3">class PatchTransformerBackbone(nn.Module):
+    def __init__(self, d_model=128, n_layers=4, n_heads=4, max_patches=256, dropout=0.1):
+        super().__init__()
+        self.max_patches = max_patches
+        self.pos_emb = nn.Embedding(max_patches, d_model)
+        self.drop = nn.Dropout(dropout)
+        self.blocks = nn.ModuleList([
+            TransformerBlock(d_model, n_heads, dropout=dropout)
+            for _ in range(n_layers)
+        ])
+        self.ln_f = nn.LayerNorm(d_model)
+
+    def forward(self, patch_embs):
+        B, P, D = patch_embs.shape
+        assert P <= self.max_patches
+        positions = torch.arange(P, device=patch_embs.device)
+        x = self.drop(patch_embs + self.pos_emb(positions))
+        for block in self.blocks:
+            x = block(x)
+        return self.ln_f(x)</pre>
+          </div>
+        </div>
+
+        <!-- CELL 3.4 -->
+        <div class="card">
+          <h3>Cell 3.4 — Smoke Test (Nối Bước 2 → Bước 3 + Kiểm tra chuỗi lệnh Robot)</h3>
+          <p class="muted" style="font-size:14px;">
+            Kiểm tra shape end-to-end trên GPU Colab và xác minh <b>strict causality</b>: nếu ta thay đổi 1 bit ở tương lai (cuối chuỗi), hidden state ở các patch quá khứ phải giữ nguyên tuyệt đối (sai số <code>0.0</code>).
+          </p>
+
+          <table class="io-table">
+            <thead>
+              <tr><th>Vai trò</th><th>Tên biến</th><th>Shape &amp; Dtype</th><th>Mô tả chi tiết</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag-in">Input 1</span></td>
+                <td><code>x_batch</code></td>
+                <td><code>(32, 256)</code> <code>int64</code></td>
+                <td>Batch bitstream từ Bước 1 (32 mẫu × 256 bit).</td>
+              </tr>
+              <tr>
+                <td><span class="tag-in">Input 2</span></td>
+                <td><code>robot_traj_bits</code></td>
+                <td><code>(1, 128)</code> <code>int64</code></td>
+                <td>Chuỗi 4 gói lệnh robot 32-bit liên tiếp (16 bytes = 128 bits = 16 patches): <code>MOVE → DESCEND → CLOSE_GRIPPER → LIFT</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag-out">Output</span></td>
+                <td><code>h_batch, h_robot, max_diff</code></td>
+                <td><code>(32, 32, 128)</code>, <code>(1, 16, 128)</code>, <code>float</code></td>
+                <td>Contextual states tương ứng; <code>max_diff == 0.0</code> chứng minh toàn bộ pipeline (Conv + Transformer) không bị future leakage.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Cell 3.4 — End-to-End Shape &amp; Causality Check</span>
+              <button class="btn" onclick="copyCodeById('cell3_4', this)">Copy Cell</button>
+            </div>
+            <pre id="cell3_4">device = "cuda" if torch.cuda.is_available() else "cpu"
+
+encoder = BitConvEncoder(patch_size=8, d_model=128).to(device)
+backbone = PatchTransformerBackbone(d_model=128, n_layers=4, n_heads=4, max_patches=256).to(device)
+encoder.eval()
+backbone.eval()
+
+x_gpu = x_batch.to(device)
+with torch.no_grad():
+    h_batch = backbone(encoder(x_gpu))
+print("Batch contextual states:", h_batch.shape)
+
+robot_traj_bytes = np.array([
+    0xF0, 0x01, 45,  0,
+    0xF0, 0x01, 90,  0,
+    0xF0, 0x03, 90,  100,
+    0xF0, 0x01, 30,  100,
+], dtype=np.uint8)
+robot_traj_bits = torch.tensor(np.unpackbits(robot_traj_bytes), dtype=torch.long).unsqueeze(0).to(device)
+
+with torch.no_grad():
+    h_robot = backbone(encoder(robot_traj_bits))
+print("Robot trajectory states (4 packets = 16 patches):", h_robot.shape)
+
+perturbed_bits = robot_traj_bits.clone()
+perturbed_bits[0, -8:] ^= 1
+with torch.no_grad():
+    h_perturbed = backbone(encoder(perturbed_bits))
+
+max_diff = (h_robot[:, :-1, :] - h_perturbed[:, :-1, :]).abs().max().item()
+print(f"Causality check (max diff on past patches): {max_diff:.1e}")</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>✅ Xác nhận trước khi sang Bước 4</h3>
+          <ul class="checklist">
+            <li>1. Chạy 4 cells trên Colab, thấy <code>Batch contextual states: torch.Size([32, 32, 128])</code> và <code>Robot trajectory states: torch.Size([1, 16, 128])</code>.</li>
+            <li>2. <code>Causality check</code> in ra <code>0.0e+00</code> (chứng nhận 0% rò rỉ tương lai ở cả Conv lẫn Transformer).</li>
+            <li>3. Nhắn mình khi sẵn sàng sang <b>Bước 4: Local Bit Decoder</b> — giải mã ngược từ patch state <code>h[:, p, :]</code> ra từng bit <code>0/1</code> (vừa sinh bit-by-bit, vừa kiểm soát được cấu trúc gói lệnh robot)!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 2 (ARCHIVE) ==================== -->
+      <section id="step2" class="step-section">
+        <span class="hero-tag">BƯỚC 2 / 5 • ĐÃ HOÀN THÀNH</span>
+        <h2>Causal Conv Patch Encoder</h2>
+        <p class="muted">Code tham khảo Bước 2 (bấm Bước 3 bên trái để quay lại bài hiện tại).</p>
+        <div class="card">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Step 2 Reference — CausalConv1d &amp; BitConvEncoder</span>
+              <button class="btn" onclick="copyCodeById('refStep2', this)">Copy</button>
+            </div>
+            <pre id="refStep2">class CausalConv1d(nn.Module):
+    def __init__(self, in_channels, out_channels, kernel_size=3):
+        super().__init__()
+        self.pad = kernel_size - 1
+        self.conv = nn.Conv1d(in_channels, out_channels, kernel_size)
+
+    def forward(self, x):
+        x = F.pad(x, (self.pad, 0))
+        return self.conv(x)
+
+class BitConvEncoder(nn.Module):
+    def __init__(self, patch_size=8, d_model=128):
+        super().__init__()
+        self.patch_size = patch_size
+        self.bit_emb = nn.Embedding(2, 16)
+        self.patch_conv = nn.Conv1d(16, d_model, kernel_size=patch_size, stride=patch_size)
+        self.local_causal_conv = CausalConv1d(d_model, d_model, kernel_size=3)
+        self.norm = nn.LayerNorm(d_model)
+
+    def forward(self, bit_seq):
+        x = self.bit_emb(bit_seq).transpose(1, 2)
+        x = F.gelu(self.patch_conv(x))
+        x = x + self.local_causal_conv(x)
+        return self.norm(x.transpose(1, 2))</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 1 (ARCHIVE) ==================== -->
+      <section id="step1" class="step-section">
+        <span class="hero-tag">BƯỚC 1 / 5 • ĐÃ HOÀN THÀNH</span>
+        <h2>Bit-Level Data Pipeline</h2>
+        <p class="muted">Code tham khảo Bước 1 (bấm Bước 3 bên trái để quay lại bài hiện tại).</p>
+        <div class="card">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Step 1 Reference — file_to_bits &amp; BitDataset</span>
+              <button class="btn" onclick="copyCodeById('refStep1', this)">Copy</button>
+            </div>
+            <pre id="refStep1">import numpy as np
+import torch
+from torch.utils.data import Dataset, DataLoader
+
+sample_text = "Hello BitLLM! Moi file tren may tinh deu la 0 va 1.\n" * 200
+with open("sample.txt", "wb") as f:
+    f.write(sample_text.encode("utf-8"))
+
+def file_to_bits(filepath, max_bytes=None):
+    with open(filepath, "rb") as f:
+        raw_bytes = f.read(max_bytes) if max_bytes else f.read()
+    return np.unpackbits(np.frombuffer(raw_bytes, dtype=np.uint8))
+
+bits = file_to_bits("sample.txt")
+
+class BitDataset(Dataset):
+    def __init__(self, bit_array, block_size=256):
+        self.bits = bit_array
+        self.block_size = block_size
+
+    def __len__(self):
+        return len(self.bits) - self.block_size - 1
+
+    def __getitem__(self, idx):
+        chunk = self.bits[idx : idx + self.block_size + 1]
+        return torch.tensor(chunk[:-1], dtype=torch.long), torch.tensor(chunk[1:], dtype=torch.long)
+
+dataset = BitDataset(bits, block_size=256)
+loader = DataLoader(dataset, batch_size=32, shuffle=True)
+x_batch, y_batch = next(iter(loader))</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function showStep(num) {
+      document.querySelectorAll('.step-section').forEach(s => s.classList.remove('visible'));
+      document.getElementById('step' + num).classList.add('visible');
+      [1, 2, 3, 4, 5, 6, 7, 8].forEach(i => {
+        document.getElementById('nav-step' + i).classList.toggle('active', i === num);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyCodeById(id, btn) {
+      const code = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    }
+  </script>
+</body>
+</html>

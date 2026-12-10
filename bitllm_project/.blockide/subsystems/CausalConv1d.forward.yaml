@@ -1,0 +1,12 @@
+subsystem: CausalConv1d.forward
+loc: "bitllm.py:L117-L120"
+desc: Applies left zero-padding and 1D convolution preserving sequence length.
+blocks:
+  lib_F_pad:
+    loc: "torch.nn.functional:L118-L118"
+    desc: "pad(input, pad, mode=\"constant\", value=None) -> Tensor"
+  lib_CausalConv1d_conv:
+    loc: "torch.nn:L119-L119"
+    desc: Applies a 1D convolution over an input signal composed of several input planes.
+wires:
+  - "lib_F_pad --(padded → x)--> lib_CausalConv1d_conv"

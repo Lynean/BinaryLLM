@@ -1,0 +1,22 @@
+subsystem: TransformerBlock.forward
+loc: "train_colab.py:L110-L112"
+desc: Runs Pre-LN Attention residual and Pre-LN MLP residual.
+blocks:
+  lib_TransformerBlock_ln1:
+    loc: "torch.nn:L111-L111"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+  CausalSelfAttention.forward:
+    loc: "train_colab.py:L79-L88"
+    subsystem: subsystems/CausalSelfAttention.forward.yaml
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Computes multi-head causal attention over patch embeddings.
+    cells:
+      - "1 [L80-L85]: Project and reshape input into multi-head Q, K, V"
+      - "2 [L86-L88]: Compute causal scaled dot-product attention and project output"
+  TransformerBlock.forward__step_1:
+    loc: "train_colab.py:L112-L112"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L112-L112) inside TransformerBlock.forward().
+wires:
+  - "lib_TransformerBlock_ln1 --(_chain_0 → x)--> CausalSelfAttention.forward"
+  - "CausalSelfAttention.forward --(attn_out → x)--> TransformerBlock.forward__step_1"

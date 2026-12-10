@@ -1,0 +1,28 @@
+subsystem: CausalSelfAttention.forward
+loc: "train_colab.py:L79-L88"
+desc: Computes multi-head causal attention over patch embeddings.
+cells:
+  - "1 [L80-L85]: Project and reshape input into multi-head Q, K, V"
+  - "2 [L86-L88]: Compute causal scaled dot-product attention and project output"
+blocks:
+  lib_CausalSelfAttention_qkv_proj:
+    loc: "torch.nn:L82-L82"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  CausalSelfAttention.forward__step_1:
+    loc: "train_colab.py:L83-L85"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Inline statements (L83-L85) inside CausalSelfAttention.forward().
+  lib_F_scaled_dot_product_attention:
+    loc: "torch.nn.functional:L87-L87"
+    desc: "scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0,     is_causal=False, scale=None, enable_gqa=False) -> Tensor:"
+  lib_CausalSelfAttention_out_proj:
+    loc: "torch.nn:L88-L88"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_CausalSelfAttention_resid_drop:
+    loc: "torch.nn:L88-L88"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."
+wires:
+  - "CausalSelfAttention.forward__step_1 --(q → x)--> lib_F_scaled_dot_product_attention"
+  - "CausalSelfAttention.forward__step_1 --(k → arg1)--> lib_F_scaled_dot_product_attention"
+  - "CausalSelfAttention.forward__step_1 --(v → arg2)--> lib_F_scaled_dot_product_attention"
+  - "lib_CausalSelfAttention_out_proj --(_chain_3 → x)--> lib_CausalSelfAttention_resid_drop"

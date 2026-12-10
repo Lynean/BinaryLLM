@@ -1,0 +1,14 @@
+subsystem: RoPECausalSelfAttention
+loc: "train_colab_v3.py:L101-L108"
+desc: Multi-Head Causal Self-Attention with Rotary Positional Embeddings (RoPE) for clean length generalization.
+blocks:
+  RoPECausalSelfAttention__step_1:
+    loc: "train_colab_v3.py:L104-L104"
+    group: "BitLLM Model | RoPE & Attention"
+    desc: Inline statements (L104-L104) inside RoPECausalSelfAttention().
+  lib_nn_Linear:
+    loc: "torch.nn:L106-L106"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_nn_Dropout:
+    loc: "torch.nn:L108-L108"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."

@@ -1,0 +1,57 @@
+{
+  "corpus_file": "C:\\Leisure\\BinaryLLM\\dataset\\bitllm_mega_corpus.bin",
+  "total_bytes": 94234405,
+  "total_bits": 753875240,
+  "total_records": 97839,
+  "sampled_entropy_bits_per_byte": 4.934,
+  "framing": {
+    "youtube": "0xA1",
+    "github": "0xA2",
+    "local_code": "0xA3",
+    "embedded_c": "0xA4",
+    "musescore": "0xA5",
+    "image_rgb": "0xA6",
+    "tinystories": "0xA7",
+    "alpaca_qa": "0xA8",
+    "code_qa": "0xA9"
+  },
+  "eof_marker": "0xFF",
+  "domain_breakdown": {
+    "0xA1": {
+      "records": 699,
+      "mb": 15.63
+    },
+    "0xA2": {
+      "records": 661,
+      "mb": 3.99
+    },
+    "0xA3": {
+      "records": 3053,
+      "mb": 3.7
+    },
+    "0xA4": {
+      "records": 150,
+      "mb": 2.5
+    },
+    "0xA5": {
+      "records": 7,
+      "mb": 1.91
+    },
+    "0xA6": {
+      "records": 1500,
+      "mb": 2.61
+    },
+    "0xA7": {
+      "records": 27630,
+      "mb": 22.38
+    },
+    "0xA8": {
+      "records": 44123,
+      "mb": 35.0
+    },
+    "0xA9": {
+      "records": 20016,
+      "mb": 6.52
+    }
+  }
+}

@@ -1,0 +1,18 @@
+subsystem: generate_color_image
+loc: "train_colab.py:L248-L254"
+desc: Steers BitLLM with header 0xA6 to generate a 24x24 RGB color image bit-by-bit and save it as PNG.
+blocks:
+  generate_raw_bytes:
+    loc: "train_colab.py:L209-L223"
+    subsystem: subsystems/generate_raw_bytes.yaml
+    group: "Inference | Omni-Modal Generation"
+    desc: Autoregressively generates raw bytes bit-by-bit from an arbitrary binary prompt with temperature sampling.
+    cells:
+      - "1 [L210-L214]: Unpack prompt bytes into bit sequence tensor"
+      - "2 [L215-L223]: Autoregressively pad to patch boundary and sample one bit per step"
+  generate_color_image__step_1:
+    loc: "train_colab.py:L252-L254"
+    group: "Inference | Omni-Modal Generation"
+    desc: Inline statements (L252-L254) inside generate_color_image().
+wires:
+  - "generate_raw_bytes --(generated_bytes → pix)--> generate_color_image__step_1"

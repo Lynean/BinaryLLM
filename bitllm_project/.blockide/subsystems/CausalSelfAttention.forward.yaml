@@ -1,0 +1,21 @@
+subsystem: CausalSelfAttention.forward
+loc: "bitllm.py:L163-L179"
+desc: Computes multi-head causal attention over patch embeddings.
+cells:
+  - "1 [L164-L170]: Project input into multi-head Q, K, V tensors"
+  - "2 [L171-L179]: Run causal scaled dot-product attention and project output"
+blocks:
+  lib_CausalSelfAttention_qkv_proj:
+    loc: "torch.nn:L166-L166"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_F_scaled_dot_product_attention:
+    loc: "torch.nn.functional:L172-L172"
+    desc: "scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0,     is_causal=False, scale=None, enable_gqa=False) -> Tensor:"
+  lib_CausalSelfAttention_out_proj:
+    loc: "torch.nn:L178-L178"
+    desc: "Applies an affine linear transformation to the incoming data: :math:`y = xA^T + b`."
+  lib_CausalSelfAttention_resid_drop:
+    loc: "torch.nn:L178-L178"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."
+wires:
+  - "lib_CausalSelfAttention_out_proj --(_chain_2 → x)--> lib_CausalSelfAttention_resid_drop"

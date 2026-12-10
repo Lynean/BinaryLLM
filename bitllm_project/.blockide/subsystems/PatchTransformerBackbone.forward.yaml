@@ -1,0 +1,15 @@
+subsystem: PatchTransformerBackbone.forward
+loc: "bitllm.py:L227-L235"
+desc: Adds positional embeddings and runs stacked TransformerBlocks.
+blocks:
+  lib_torch_arange:
+    loc: "torch:L230-L230"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_PatchTransformerBackbone_drop:
+    loc: "torch.nn:L231-L231"
+    desc: "During training, randomly zeroes some of the elements of the input tensor with probability :attr:`p`."
+  lib_PatchTransformerBackbone_ln_f:
+    loc: "torch.nn:L234-L234"
+    desc: Applies Layer Normalization over a mini-batch of inputs.
+wires:
+  - "lib_PatchTransformerBackbone_drop --(hidden → x)--> lib_PatchTransformerBackbone_ln_f"

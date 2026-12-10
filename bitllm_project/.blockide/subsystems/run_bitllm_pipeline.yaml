@@ -1,0 +1,65 @@
+subsystem: run_bitllm_pipeline
+loc: "bitllm.py:L480-L522"
+desc: "End-to-end BitLLM Robotics Binary VLA pipeline: generate dataset, build model, verify causality, train, and run sensor-only rollout."
+cells:
+  - "1 [L487-L496]: Prepare Binary VLA dataset and BitLLM model"
+  - "2 [L498-L500]: Verify strict bit-level causality before training"
+  - "3 [L502-L507]: Run training loop over Binary VLA dataset"
+  - "4 [L509-L522]: Run sensor-only autoregressive rollout and decode MCP packets"
+blocks:
+  make_bit_dataset:
+    loc: "bitllm.py:L88-L102"
+    subsystem: subsystems/make_bit_dataset.yaml
+    group: "Data Pipeline | Bit & Packet Encoding"
+    desc: Generates a batch of synthetic Binary VLA robotics episodes and an action-only loss mask.
+  build_bitllm_model:
+    loc: "bitllm.py:L337-L351"
+    group: "BitLLM Model | Hierarchical Conv + Transformer"
+    desc: Instantiates a configured BitLLM model and its AdamW optimizer.
+  build_robot_episode_bits:
+    loc: "bitllm.py:L65-L78"
+    subsystem: subsystems/build_robot_episode_bits.yaml
+    group: "Data Pipeline | Bit & Packet Encoding"
+    desc: Encodes one 256-bit Binary VLA robotics episode (1 Sensor packet + 7 MCP Action packets).
+    constants: [SENSOR_HDR=224, ACTION_HDR=240, OP_MOVE=1, OP_OPEN=2, OP_CLOSE=3, OP_LIFT=4, OP_DONE=5, "WEIGHT_TO_FORCE={1: 40, 2: 80, 3: 120}"]
+  verify_bit_causality:
+    loc: "bitllm.py:L457-L467"
+    subsystem: subsystems/verify_bit_causality.yaml
+    group: "Inference & Robotics | Autoregressive Rollout & Verification"
+    desc: Verifies strict bit-level causality by flipping bit flip_idx and checking past logits 0..flip_idx remain identical.
+  train_bitllm_step:
+    loc: "bitllm.py:L379-L390"
+    subsystem: subsystems/train_bitllm_step.yaml
+    group: "Training & Loss | Masked BCE & Optimization"
+    desc: Executes one AdamW gradient step on a batch of bitstreams and logs metrics to TRAIN_HISTORY.
+  generate_bits:
+    loc: "bitllm.py:L401-L419"
+    subsystem: subsystems/generate_bits.yaml
+    group: "Inference & Robotics | Autoregressive Rollout & Verification"
+    desc: Autoregressively generates new 0/1 bits one at a time conditioned on a bit prompt.
+    cells:
+      - "1 [L402-L405]: Initialize bit sequence tensor in eval mode"
+      - "2 [L406-L419]: Autoregressively pad, predict, and sample one bit per step"
+  decode_mcp_packets:
+    loc: "bitllm.py:L429-L447"
+    subsystem: subsystems/decode_mcp_packets.yaml
+    group: "Inference & Robotics | Autoregressive Rollout & Verification"
+    desc: Decodes a 256-bit VLA bitstream into structured Sensor and MCP Action packet dicts with validity stats.
+    constants: [ACTION_HDR=240, "OP_NAMES={OP_MOVE: 'MOVE_ARM', OP_OPEN: 'OPEN_GRIPPER', OP_CLOSE: 'CLOSE_GRIPP..."]
+wires:
+  - "build_robot_episode_bits --(episode_bits → sample_bits)--> verify_bit_causality"
+  - "make_bit_dataset --(dataset_bundle.train_bits → batch_bits)--> train_bitllm_step"
+  - "make_bit_dataset --(dataset_bundle.action_mask → loss_mask)--> train_bitllm_step"
+  - "build_robot_episode_bits --(episode_bits → prompt_bits)--> generate_bits"
+  - "generate_bits --(generated_bits → bit_list)--> decode_mcp_packets"
+global_state:
+  model_bundle:
+    writes:
+      - "train_bitllm_step: write model_bundle"
+    reads:
+      - "verify_bit_causality: read model_bundle"
+      - "train_bitllm_step: read model_bundle"
+      - "generate_bits: read model_bundle"
+  TRAIN_HISTORY:
+    writes:
+      - "train_bitllm_step: write TRAIN_HISTORY"

@@ -1,0 +1,9 @@
+subsystem: decode_mcp_packets
+loc: "bitllm.py:L429-L447"
+desc: Decodes a 256-bit VLA bitstream into structured Sensor and MCP Action packet dicts with validity stats.
+constants: [ACTION_HDR=240, "OP_NAMES={OP_MOVE: 'MOVE_ARM', OP_OPEN: 'OPEN_GRIPPER', OP_CLOSE: 'CLOSE_GRIPP..."]
+blocks:
+  bits_to_bytes:
+    loc: "bitllm.py:L48-L52"
+    group: "Data Pipeline | Bit & Packet Encoding"
+    desc: Packs a flat MSB-first list of 0/1 bits back into unsigned 8-bit integers (0..255).

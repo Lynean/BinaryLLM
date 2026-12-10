@@ -1,0 +1,22 @@
+subsystem: BitLLM.forward
+loc: "bitllm.py:L316-L326"
+desc: Runs end-to-end hierarchical bit prediction with Double Right-Shift strict causality.
+cells:
+  - "1 [L317-L321]: Encode raw bits into global contextualized patch states"
+  - "2 [L322-L326]: Right-shift global states with BOS patch and decode bit logits"
+blocks:
+  lib_BitLLM_encoder:
+    loc: "self:L320-L320"
+    desc: "External library symbol `self.Layer`."
+  lib_BitLLM_backbone:
+    loc: "self:L321-L321"
+    desc: "External library symbol `self.Layer`."
+  lib_torch_cat:
+    loc: "torch:L265-L265"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  lib_BitLLM_decoder:
+    loc: "self:L325-L325"
+    desc: "External library symbol `self.Layer`."
+wires:
+  - "lib_BitLLM_encoder --(patch_embs → x)--> lib_BitLLM_backbone"
+  - "lib_torch_cat --(global_cond → x)--> lib_BitLLM_decoder"
