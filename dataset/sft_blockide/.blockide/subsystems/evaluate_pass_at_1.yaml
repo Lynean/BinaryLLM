@@ -1,12 +1,12 @@
 subsystem: evaluate_pass_at_1
-loc: "train_sft_colab.py:L421-L465"
+loc: "train_sft_colab.py:L455-L507"
 desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
 constants: [BLOCK_BYTES=512]
 blocks:
   evaluate_pass_at_1__step_1:
-    loc: "train_sft_colab.py:L423-L429"
+    loc: "train_sft_colab.py:L457-L463"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L423-L429) inside evaluate_pass_at_1().
+    desc: Inline statements (L457-L463) inside evaluate_pass_at_1().
   import_fast_generator:
     loc: "train_sft_colab.py:L317-L327"
     subsystem: subsystems/import_fast_generator.yaml
@@ -14,42 +14,51 @@ blocks:
     desc: Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
     constants: [HERE=Path(__file__).resolve().parent]
   evaluate_pass_at_1__step_2:
-    loc: "train_sft_colab.py:L434-L435"
+    loc: "train_sft_colab.py:L468-L469"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L434-L435) inside evaluate_pass_at_1().
+    desc: Inline statements (L468-L469) inside evaluate_pass_at_1().
     constants: [BLOCK_BYTES=512]
   generate_bodies_fast:
-    loc: "train_sft_colab.py:L339-L347"
+    loc: "train_sft_colab.py:L340-L349"
     subsystem: subsystems/generate_bodies_fast.yaml
     group: "Inference | Fast KV-Cache Generation"
     desc: Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
     constants: [EOF_BYTE=255, BLOCK_BYTES=512]
   evaluate_pass_at_1__step_3:
-    loc: "train_sft_colab.py:L441-L442"
+    loc: "train_sft_colab.py:L475-L476"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L441-L442) inside evaluate_pass_at_1().
+    desc: Inline statements (L475-L476) inside evaluate_pass_at_1().
   evaluate_pass_at_1__step_4:
-    loc: "train_sft_colab.py:L445-L446"
+    loc: "train_sft_colab.py:L479-L480"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L445-L446) inside evaluate_pass_at_1().
+    desc: Inline statements (L479-L480) inside evaluate_pass_at_1().
   evaluate_pass_at_1__step_5:
-    loc: "train_sft_colab.py:L448-L448"
+    loc: "train_sft_colab.py:L482-L482"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L448-L448) inside evaluate_pass_at_1().
+    desc: Inline statements (L482-L482) inside evaluate_pass_at_1().
   score_bodies:
-    loc: "train_sft_colab.py:L372-L411"
+    loc: "train_sft_colab.py:L374-L413"
     subsystem: subsystems/score_bodies.yaml
     group: "Evaluation | Pass@1"
     desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
     constants: [HERE=Path(__file__).resolve().parent]
   evaluate_pass_at_1__step_6:
-    loc: "train_sft_colab.py:L450-L456"
+    loc: "train_sft_colab.py:L484-L491"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L450-L456) inside evaluate_pass_at_1().
+    desc: Inline statements (L484-L491) inside evaluate_pass_at_1().
+  retry_unsolved:
+    loc: "train_sft_colab.py:L428-L445"
+    subsystem: subsystems/retry_unsolved.yaml
+    group: "Evaluation | Pass@k"
+    desc: "Verifier-in-the-loop retries: re-samples only still-failing specs (attempts 2..k, temperature + top-p) and records the first passing attempt."
   evaluate_pass_at_1__step_7:
-    loc: "train_sft_colab.py:L459-L460"
+    loc: "train_sft_colab.py:L495-L495"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L459-L460) inside evaluate_pass_at_1().
+    desc: Inline statements (L495-L495) inside evaluate_pass_at_1().
+  evaluate_pass_at_1__step_8:
+    loc: "train_sft_colab.py:L500-L502"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L500-L502) inside evaluate_pass_at_1().
 wires:
   - "evaluate_pass_at_1__step_1 --(prompts → prompts)--> evaluate_pass_at_1__step_2"
   - "evaluate_pass_at_1__step_1 --(order → idx)--> evaluate_pass_at_1__step_2"
@@ -59,6 +68,14 @@ wires:
   - "evaluate_pass_at_1__step_3 --(bodies → bodies)--> score_bodies"
   - "evaluate_pass_at_1__step_1 --(recs → recs)--> evaluate_pass_at_1__step_6"
   - "score_bodies --(verdicts → verdicts)--> evaluate_pass_at_1__step_6"
+  - "import_fast_generator --(gen_cls → gen_cls)--> retry_unsolved"
+  - "evaluate_pass_at_1__step_1 --(recs → recs)--> retry_unsolved"
+  - "evaluate_pass_at_1__step_1 --(prompts → prompts)--> retry_unsolved"
+  - "evaluate_pass_at_1__step_6 --(first_pass → first_pass)--> retry_unsolved"
+  - "evaluate_pass_at_1__step_6 --(passing → passing)--> retry_unsolved"
+  - "evaluate_pass_at_1__step_6 --(report → report)--> evaluate_pass_at_1__step_7"
+  - "evaluate_pass_at_1__step_6 --(n → n)--> evaluate_pass_at_1__step_7"
+  - "retry_unsolved --(result → first_pass)--> evaluate_pass_at_1__step_7"
 global_state:
   syntax_ok:
     writes:

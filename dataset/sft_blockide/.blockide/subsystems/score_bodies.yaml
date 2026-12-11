@@ -1,45 +1,45 @@
 subsystem: score_bodies
-loc: "train_sft_colab.py:L372-L411"
+loc: "train_sft_colab.py:L374-L413"
 desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
 constants: [HERE=Path(__file__).resolve().parent]
 blocks:
   score_bodies__step_1:
-    loc: "train_sft_colab.py:L376-L376"
+    loc: "train_sft_colab.py:L378-L378"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L376-L376) inside score_bodies().
+    desc: Inline statements (L378-L378) inside score_bodies().
   score_bodies__step_2:
-    loc: "train_sft_colab.py:L377-L379"
+    loc: "train_sft_colab.py:L379-L381"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L377-L379) inside score_bodies().
+    desc: Inline statements (L379-L381) inside score_bodies().
     constants: [HERE=Path(__file__).resolve().parent]
   score_bodies__step_3:
-    loc: "train_sft_colab.py:L383-L383"
-    group: "Evaluation | Pass@1"
-    desc: Inline statements (L383-L383) inside score_bodies().
-  score_bodies__step_4:
     loc: "train_sft_colab.py:L385-L385"
     group: "Evaluation | Pass@1"
     desc: Inline statements (L385-L385) inside score_bodies().
+  score_bodies__step_4:
+    loc: "train_sft_colab.py:L387-L387"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L387-L387) inside score_bodies().
   score_bodies__step_5:
-    loc: "train_sft_colab.py:L389-L392"
+    loc: "train_sft_colab.py:L391-L394"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L389-L392) inside score_bodies().
+    desc: Inline statements (L391-L394) inside score_bodies().
   score_bodies__step_6:
-    loc: "train_sft_colab.py:L394-L394"
-    group: "Evaluation | Pass@1"
-    desc: Inline statements (L394-L394) inside score_bodies().
-  score_bodies__step_7:
     loc: "train_sft_colab.py:L396-L396"
     group: "Evaluation | Pass@1"
     desc: Inline statements (L396-L396) inside score_bodies().
+  score_bodies__step_7:
+    loc: "train_sft_colab.py:L398-L398"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L398-L398) inside score_bodies().
   dict_subset_match:
-    loc: "train_sft_colab.py:L358-L363"
+    loc: "train_sft_colab.py:L360-L365"
     group: "Evaluation | Pass@1"
     desc: "spec_runner-compatible equality: dict expectations match as subsets, everything else by ==."
   score_bodies__step_8:
-    loc: "train_sft_colab.py:L409-L409"
+    loc: "train_sft_colab.py:L411-L411"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L409-L409) inside score_bodies().
+    desc: Inline statements (L411-L411) inside score_bodies().
 wires:
   - "score_bodies__step_2 --(mode → mode)--> score_bodies__step_5"
   - "score_bodies__step_2 --(block_ide → block_ide)--> score_bodies__step_5"

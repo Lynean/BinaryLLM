@@ -1,0 +1,22 @@
+subsystem: retry_unsolved
+loc: "train_sft_colab.py:L428-L445"
+desc: "Verifier-in-the-loop retries: re-samples only still-failing specs (attempts 2..k, temperature + top-p) and records the first passing attempt."
+blocks:
+  generate_bodies_fast:
+    loc: "train_sft_colab.py:L340-L349"
+    subsystem: subsystems/generate_bodies_fast.yaml
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
+    constants: [EOF_BYTE=255, BLOCK_BYTES=512]
+  score_bodies:
+    loc: "train_sft_colab.py:L374-L413"
+    subsystem: subsystems/score_bodies.yaml
+    group: "Evaluation | Pass@1"
+    desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
+    constants: [HERE=Path(__file__).resolve().parent]
+  retry_unsolved__step_1:
+    loc: "train_sft_colab.py:L441-L443"
+    group: "Evaluation | Pass@k"
+    desc: Inline statements (L441-L443) inside retry_unsolved().
+wires:
+  - "score_bodies --(verdicts → verdicts)--> retry_unsolved__step_1"

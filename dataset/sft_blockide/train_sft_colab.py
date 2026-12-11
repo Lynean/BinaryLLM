@@ -333,15 +333,17 @@ def import_fast_generator():
 # @in prompts: list - Prompt byte strings
 # @in max_new_bytes: int - Cap on generated body bytes per prompt (also bounded by the 512 B window)
 # @in temperature: float - Byte temperature (0 = greedy)
+# @in top_p: float - Byte nucleus mass for sampled attempts (1.0 = off)
 # @out bodies: list - (body_bytes_without_eof, stopped_with_0xFF) per prompt
 # @group Inference | Fast KV-Cache Generation
 # @color green
-def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0):
+def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0, top_p=1.0):
     gen = gen_cls(model)
     bodies = []
     for p in prompts:
         n_new = max(0, min(max_new_bytes, BLOCK_BYTES - len(p)))
-        gen_bytes = gen.generate(p, n_new, temperature, mode="byte", max_ctx_bytes=BLOCK_BYTES, stop=bytes([EOF_BYTE]))[len(p):]
+        gen_bytes = gen.generate(p, n_new, temperature, mode="byte", max_ctx_bytes=BLOCK_BYTES, stop=bytes([EOF_BYTE]),
+                                 top_p=top_p)[len(p):]
         stopped = gen_bytes.endswith(bytes([EOF_BYTE]))
         bodies.append((gen_bytes[:-1] if stopped else gen_bytes, stopped))
     return bodies
@@ -407,8 +409,40 @@ def score_bodies(eval_recs, bodies):
             ok = all(row.get("ok") and dict_subset_match(ast.literal_eval(row["repr"]), ast.literal_eval(e["expected"]))
                      for row, e in zip(res, r["examples"]))
         verdicts.append(ok)
-    print(f"[pass@1] scored with sandbox_worker '{mode}' mode ({'block_ide_poc spec_runner' if mode == 'verify' else 'built-in executor'})")
+    print(f"[score] {len(bodies)} bodies with sandbox_worker '{mode}' mode ({'block_ide_poc spec_runner' if mode == 'verify' else 'built-in executor'})")
     return verdicts
+
+
+# @desc Verifier-in-the-loop retries: re-samples only still-failing specs (attempts 2..k, temperature + top-p) and records the first passing attempt.
+# @in gen_cls: type - KVCacheBitGenerator class
+# @in model: BitLLM - Model
+# @in recs: list - Eval records
+# @in prompts: list - Prompt bytes per record
+# @in first_pass: list - Attempt index of the first pass per record (None = not yet passed)
+# @in passing: list - Passing body text per record (None = not yet passed)
+# @in args: Namespace - samples, sample_temperature, top_p, max_new_bytes
+# @out result: tuple - (first_pass, passing) updated in place
+# @note Mirrors the closed loop: Agent 2 retries a leaf until spec_runner accepts it, before Agent 1 decomposes the block.
+# @group Evaluation | Pass@k
+# @color green
+def retry_unsolved(gen_cls, model, recs, prompts, first_pass, passing, args):
+    t0 = time.time()
+    for attempt in range(1, args.samples):
+        todo = [i for i, a in enumerate(first_pass) if a is None]
+        if not todo:
+            break
+        gens = generate_bodies_fast(gen_cls, model, [prompts[i] for i in todo], args.max_new_bytes,
+                                    args.sample_temperature, args.top_p)
+        bodies = [g[0].decode("utf-8", errors="replace") for g in gens]
+        verdicts = score_bodies([recs[i] for i in todo], bodies)
+        for i, body, ok in zip(todo, bodies, verdicts):
+            if ok:
+                first_pass[i], passing[i] = attempt, body
+        solved = sum(a is not None for a in first_pass)
+        print(f"  [pass@{attempt + 1}] retried {len(todo)} | +{sum(verdicts)} new | solved {solved}/{len(recs)} "
+              f"({solved / len(recs):.1%}) | {time.time() - t0:.0f}s", flush=True)
+    result = (first_pass, passing)
+    return result
 
 
 # @desc Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match.
@@ -453,11 +487,19 @@ def evaluate_pass_at_1(model, eval_path, args):
         "syntax_valid": sum(syntax_ok) / n, "exact_match": sum(b == r["body"] for b, r in zip(bodies, recs)) / n,
         "temperature": args.temperature,
     }
+    first_pass = [0 if ok else None for ok in verdicts]  # attempt index (0 = greedy) of the first passing body
+    passing = [body if ok else None for body, ok in zip(bodies, verdicts)]
+    if args.samples > 1 and gen_cls is not None:
+        first_pass, passing = retry_unsolved(gen_cls, model, recs, prompts, first_pass, passing, args)
+        for j in range(1, args.samples + 1):
+            report[f"pass@{j}"] = sum(1 for a in first_pass if a is not None and a < j) / n
+        report["sample_temperature"], report["top_p"] = args.sample_temperature, args.top_p
     out_path = Path(args.out).with_suffix(".eval.jsonl")
     with open(out_path, "w", encoding="utf-8") as f:
-        for r, body, g, ok in zip(recs, bodies, gens, verdicts):
+        for r, body, g, ok, fp, pb in zip(recs, bodies, gens, verdicts, first_pass, passing):
             f.write(json.dumps({"func_name": r["func_name"], "prompt": r["prompt"], "generated": body,
-                                "reference": r["body"], "stopped": g[1], "pass": ok}, ensure_ascii=False) + "\n")
+                                "reference": r["body"], "stopped": g[1], "pass": ok,
+                                "first_pass_attempt": fp, "passing_body": pb}, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2))
     for r, body, ok in list(zip(recs, bodies, verdicts))[:3]:
         print(f"\n--- {'PASS' if ok else 'FAIL'} {r['func_name']} ---\n{r['prompt']}{body}")
@@ -486,6 +528,9 @@ def main():
     ap.add_argument("--eval-batch", type=int, default=32)
     ap.add_argument("--max-new-bytes", type=int, default=320)
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy (standard Pass@1)")
+    ap.add_argument("--samples", type=int, default=1, help="k for Pass@k: greedy attempt + (k-1) sampled retries of failing specs")
+    ap.add_argument("--sample-temperature", type=float, default=0.7, help="Byte temperature of the retry attempts")
+    ap.add_argument("--top-p", type=float, default=0.95, help="Byte nucleus mass of the retry attempts")
     ap.add_argument("--gen", choices=["fast", "batched"], default="fast",
                     help="fast = KV-Cache + Byte Head (needs bitllm_fast.py); batched = old full-recompute bit decoding")
     ap.add_argument("--eval-only", action="store_true", help="Skip training; evaluate --out (or --pretrained if --out is missing)")

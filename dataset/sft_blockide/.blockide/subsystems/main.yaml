@@ -1,21 +1,21 @@
 subsystem: main
-loc: "train_sft_colab.py:L472-L516"
+loc: "train_sft_colab.py:L514-L561"
 desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
 constants: [HERE=Path(__file__).resolve().parent]
 blocks:
   main__step_1:
-    loc: "train_sft_colab.py:L473-L495"
+    loc: "train_sft_colab.py:L515-L540"
     group: "Entry | CLI"
-    desc: Inline statements (L473-L495) inside main().
+    desc: Inline statements (L515-L540) inside main().
     constants: [HERE=Path(__file__).resolve().parent]
   main__step_2:
-    loc: "train_sft_colab.py:L497-L498"
+    loc: "train_sft_colab.py:L542-L543"
     group: "Entry | CLI"
-    desc: Inline statements (L497-L498) inside main().
+    desc: Inline statements (L542-L543) inside main().
   main__step_3:
-    loc: "train_sft_colab.py:L499-L501"
+    loc: "train_sft_colab.py:L544-L546"
     group: "Entry | CLI"
-    desc: Inline statements (L499-L501) inside main().
+    desc: Inline statements (L544-L546) inside main().
   load_model:
     loc: "train_sft_colab.py:L69-L80"
     subsystem: subsystems/load_model.yaml
@@ -29,9 +29,9 @@ blocks:
     desc: "Loads one split (sft_<name>.bin + index) and returns padded bytes, masks and @example flags."
     constants: [BLOCK_BYTES=512]
   main__step_4:
-    loc: "train_sft_colab.py:L511-L512"
+    loc: "train_sft_colab.py:L556-L557"
     group: "Entry | CLI"
-    desc: Inline statements (L511-L512) inside main().
+    desc: Inline statements (L556-L557) inside main().
   train_sft:
     loc: "train_sft_colab.py:L212-L261"
     subsystem: subsystems/train_sft.yaml
@@ -41,11 +41,11 @@ blocks:
       - "1 [L229-L236]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
       - "2 [L237-L261]: Accumulate masked BCE gradients, clip, and step"
   main__step_5:
-    loc: "train_sft_colab.py:L514-L514"
+    loc: "train_sft_colab.py:L559-L559"
     group: "Entry | CLI"
-    desc: Inline statements (L514-L514) inside main().
+    desc: Inline statements (L559-L559) inside main().
   evaluate_pass_at_1:
-    loc: "train_sft_colab.py:L421-L465"
+    loc: "train_sft_colab.py:L455-L507"
     subsystem: subsystems/evaluate_pass_at_1.yaml
     group: "Evaluation | Pass@1"
     desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."

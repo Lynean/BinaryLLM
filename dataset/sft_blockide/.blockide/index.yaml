@@ -99,12 +99,12 @@ subsystems:
     desc: "Packs records into one byte blob + (N, 3) int64 offset index [record_start, body_start, record_end]."
     file: subsystems/pack_records.yaml
   main:
-    loc: "train_sft_colab.py:L472-L516"
+    loc: "train_sft_colab.py:L514-L561"
     desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
     children: [load_model, load_split, train_sft, evaluate_pass_at_1]
     file: subsystems/main.yaml
   __main__:
-    loc: "train_sft_colab.py:L519-L520"
+    loc: "train_sft_colab.py:L564-L565"
     desc: "Top-level script entry point (if __name__ == '__main__')."
     children: [main]
     file: subsystems/__main__.yaml
@@ -178,17 +178,22 @@ subsystems:
     desc: Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
     file: subsystems/import_fast_generator.yaml
   generate_bodies_fast:
-    loc: "train_sft_colab.py:L339-L347"
+    loc: "train_sft_colab.py:L340-L349"
     desc: Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
     file: subsystems/generate_bodies_fast.yaml
   score_bodies:
-    loc: "train_sft_colab.py:L372-L411"
+    loc: "train_sft_colab.py:L374-L413"
     desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
     file: subsystems/score_bodies.yaml
+  retry_unsolved:
+    loc: "train_sft_colab.py:L428-L445"
+    desc: "Verifier-in-the-loop retries: re-samples only still-failing specs (attempts 2..k, temperature + top-p) and records the first passing attempt."
+    children: [generate_bodies_fast, score_bodies]
+    file: subsystems/retry_unsolved.yaml
   evaluate_pass_at_1:
-    loc: "train_sft_colab.py:L421-L465"
+    loc: "train_sft_colab.py:L455-L507"
     desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
-    children: [import_fast_generator, generate_bodies_fast, score_bodies]
+    children: [import_fast_generator, generate_bodies_fast, score_bodies, retry_unsolved]
     file: subsystems/evaluate_pass_at_1.yaml
 standalone_blocks:
   NamedReturnRewriter:
