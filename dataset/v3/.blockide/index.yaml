@@ -1,7 +1,112 @@
-project: train_colab_v3.py
+project: v3
 entry: __main__
 nav: "Read subsystems/<name>.yaml to drill down, then read only the exact file:Lstart-Lend range."
 subsystems:
+  rope_tables:
+    loc: "bitllm_fast.py:L50-L54"
+    desc: "Precomputes RoPE cos/sin tables of shape (max_len, d_head // 2) with the exact formula used in training."
+    file: subsystems/rope_tables.yaml
+  rope_at:
+    loc: "bitllm_fast.py:L65-L70"
+    desc: "Rotates a (B, H, n, d_head) query/key tensor whose tokens sit at absolute positions [start, start + n)."
+    file: subsystems/rope_at.yaml
+  sample_byte:
+    loc: "bitllm_fast.py:L82-L96"
+    desc: "Turns 256 byte log-probabilities into one sampled byte (greedy when temperature <= 0, optional top-k / top-p)."
+    file: subsystems/sample_byte.yaml
+  KVCacheBitGenerator:
+    loc: "bitllm_fast.py:L105-L115"
+    desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+    children: [rope_tables, KVCacheBitGenerator.reset_state]
+    file: subsystems/KVCacheBitGenerator.yaml
+  KVCacheBitGenerator.reset_state:
+    loc: "bitllm_fast.py:L118-L123"
+    desc: "Clears the KV cache, causal-conv history and global conditioning."
+    file: subsystems/KVCacheBitGenerator.reset_state.yaml
+  KVCacheBitGenerator._global_forward:
+    loc: "bitllm_fast.py:L128-L144"
+    desc: "Runs the 8 global layers on n new patch tokens, appending their RoPE-rotated K/V to the cache."
+    children: [rope_at]
+    file: subsystems/KVCacheBitGenerator._global_forward.yaml
+  KVCacheBitGenerator._encode:
+    loc: "bitllm_fast.py:L149-L157"
+    desc: "Encodes complete patches (bit_emb -> strided patch conv -> causal conv using the 2-patch history -> LayerNorm)."
+    file: subsystems/KVCacheBitGenerator._encode.yaml
+  KVCacheBitGenerator.push_patches:
+    loc: "bitllm_fast.py:L161-L166"
+    desc: Feeds complete patches (given as bytes) through encoder + global stack and refreshes the local conditioning.
+    children: [KVCacheBitGenerator._encode, KVCacheBitGenerator._global_forward]
+    file: subsystems/KVCacheBitGenerator.push_patches.yaml
+  KVCacheBitGenerator._local_logits:
+    loc: "bitllm_fast.py:L171-L178"
+    desc: Runs the local bit decoder on R candidate bit sequences of the current patch (shifted with BOS=2).
+    file: subsystems/KVCacheBitGenerator._local_logits.yaml
+  KVCacheBitGenerator._local_run:
+    loc: "bitllm_fast.py:L185-L206"
+    desc: "Runs the local decoder layers on R rows of n new tokens, attending to per-row cached local K/V (no RoPE locally)."
+    file: subsystems/KVCacheBitGenerator._local_run.yaml
+  KVCacheBitGenerator._local_prefix:
+    loc: "bitllm_fast.py:L211-L217"
+    desc: "Embeds the local prefix [BOS=2] + bits already decided in the current patch and caches its local K/V."
+    children: [KVCacheBitGenerator._local_run]
+    file: subsystems/KVCacheBitGenerator._local_prefix.yaml
+  KVCacheBitGenerator._local_token:
+    loc: "bitllm_fast.py:L260-L263"
+    desc: Embeds one new local bit token per row at local position pos.
+    file: subsystems/KVCacheBitGenerator._local_token.yaml
+  KVCacheBitGenerator.byte_logprobs:
+    loc: "bitllm_fast.py:L232-L254"
+    desc: "Exact Byte Head: log P(byte) for all 256 next-byte values via a chunked prefix tree over the local decoder with local KV-Cache."
+    children: [KVCacheBitGenerator._local_prefix, KVCacheBitGenerator._local_run]
+    file: subsystems/KVCacheBitGenerator.byte_logprobs.yaml
+  KVCacheBitGenerator.sample_byte_bitwise:
+    loc: "bitllm_fast.py:L269-L280"
+    desc: "Original bit-level sampling (one Bernoulli per bit) for one byte, using the cached global context and a local KV-Cache."
+    children: [KVCacheBitGenerator._local_prefix, KVCacheBitGenerator._local_token, KVCacheBitGenerator._local_run]
+    file: subsystems/KVCacheBitGenerator.sample_byte_bitwise.yaml
+  KVCacheBitGenerator.prefill:
+    loc: "bitllm_fast.py:L285-L290"
+    desc: "(Re)builds the cache from a byte window: complete patches go through the global stack, a trailing partial patch stays local."
+    children: [KVCacheBitGenerator.reset_state, KVCacheBitGenerator.push_patches]
+    file: subsystems/KVCacheBitGenerator.prefill.yaml
+  KVCacheBitGenerator.generate:
+    loc: "bitllm_fast.py:L305-L337"
+    desc: "Generates bytes with KV-Cache + Byte Head (or cached bitwise sampling), patch-aligned sliding window and optional stop byte."
+    children: [KVCacheBitGenerator.prefill, KVCacheBitGenerator.sample_byte_bitwise, KVCacheBitGenerator.byte_logprobs, sample_byte, KVCacheBitGenerator.push_patches]
+    file: subsystems/KVCacheBitGenerator.generate.yaml
+  import_v3_module:
+    loc: "bitllm_fast.py:L344-L350"
+    desc: Imports BitLLM (and the reference slow generator) from train_colab_v3.py next to this file.
+    file: subsystems/import_v3_module.yaml
+  load_bitllm:
+    loc: "bitllm_fast.py:L359-L369"
+    desc: Builds BitLLM v3 on CPU/GPU and loads a checkpoint (random init allowed for smoke tests).
+    children: [import_v3_module]
+    file: subsystems/load_bitllm.yaml
+  verify_cache_equivalence:
+    loc: "bitllm_fast.py:L379-L392"
+    desc: Checks that cached incremental logits equal full-forward logits bit-for-bit positions (max abs diff).
+    children: [KVCacheBitGenerator, KVCacheBitGenerator.push_patches]
+    file: subsystems/verify_cache_equivalence.yaml
+  benchmark:
+    loc: "bitllm_fast.py:L401-L415"
+    desc: Times old full-recompute generate_raw_bytes vs KV-Cache (bit mode) vs KV-Cache + Byte Head on the same prompt.
+    children: [KVCacheBitGenerator, KVCacheBitGenerator.generate]
+    file: subsystems/benchmark.yaml
+  Utf8Streamer.__call__:
+    loc: "bitllm_fast.py:L428-L431"
+    desc: Decodes one byte and prints any completed characters immediately.
+    file: subsystems/Utf8Streamer.__call__.yaml
+  main:
+    loc: "bitllm_fast.py:L438-L495"
+    desc: Interactive CPU chat / code / music / image demo and verification CLI for the fast generator.
+    children: [load_bitllm, KVCacheBitGenerator, KVCacheBitGenerator.generate]
+    file: subsystems/main.yaml
+  __main__:
+    loc: "train_colab_v3.py:L430-L431"
+    desc: "Top-level script entry point (if __name__ == '__main__')."
+    children: [train]
+    file: subsystems/__main__.yaml
   build_rope_cache:
     loc: "train_colab_v3.py:L32-L39"
     desc: Precomputes cosine and sine Rotary Positional Embedding (RoPE) tables for arbitrary sequence lengths.
@@ -75,30 +180,32 @@ subsystems:
     desc: "Samples a domain-balanced batch (25% Text/Q&A, 30% Code, 25% RGB Images, 20% Music) and unpacks to 0/1 bits."
     file: subsystems/sample_balanced_batch.yaml
   generate_raw_bytes:
-    loc: "train_colab_v3.py:L295-L311"
+    loc: "train_colab_v3.py:L297-L326"
     desc: Autoregressively generates raw bytes bit-by-bit with safe sliding context window capped to trained block_bytes.
+    children: [KVCacheBitGenerator]
     file: subsystems/generate_raw_bytes.yaml
   generate_domain_text:
-    loc: "train_colab_v3.py:L323-L326"
+    loc: "train_colab_v3.py:L338-L341"
     desc: "Steers RoPE BitLLM with a domain byte header and UTF-8 prompt to generate text, code, or ABC music."
     children: [generate_raw_bytes]
     file: subsystems/generate_domain_text.yaml
   generate_color_image:
-    loc: "train_colab_v3.py:L337-L345"
+    loc: "train_colab_v3.py:L352-L360"
     desc: "Generates a full 24x24 RGB color image bit-by-bit (1,728 bytes) using RoPE + safe sliding window and saves PNG."
     children: [generate_raw_bytes]
     file: subsystems/generate_color_image.yaml
   train:
-    loc: "train_colab_v3.py:L355-L412"
+    loc: "train_colab_v3.py:L370-L427"
     desc: "Trains the ~27M-param RoPE Omni-Modal BitLLM v3 with Domain-Balanced Sampling (25% Text, 30% Code, 25% RGB, 20% Music) and runs 4-domain rollout previews."
     children: [load_domain_shards, BitLLM, sample_balanced_batch, generate_color_image]
     file: subsystems/train.yaml
-  __main__:
-    loc: "train_colab_v3.py:L415-L416"
-    desc: "Top-level script entry point (if __name__ == '__main__')."
-    children: [train]
-    file: subsystems/__main__.yaml
 schemas:
+  KVCacheBitGenerator:
+    type: class KVCacheBitGenerator
+    fields: [model, K, bpp, device, byte_bits, tree_chunks]
+  Utf8Streamer:
+    type: class Utf8Streamer
+    fields: [decoder]
   CausalConv1d:
     type: class CausalConv1d
     fields: [pad, conv]

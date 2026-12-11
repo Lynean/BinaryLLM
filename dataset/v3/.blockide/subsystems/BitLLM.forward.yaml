@@ -24,7 +24,7 @@ blocks:
     loc: "torch.nn:L220-L220"
     desc: Applies Layer Normalization over a mini-batch of inputs.
   lib_torch_cat:
-    loc: "torch:L183-L183"
+    loc: "torch:L136-L136"
     desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
   LocalBitDecoder.forward:
     loc: "train_colab_v3.py:L177-L190"

@@ -1,0 +1,59 @@
+subsystem: KVCacheBitGenerator.generate
+loc: "bitllm_fast.py:L305-L337"
+desc: "Generates bytes with KV-Cache + Byte Head (or cached bitwise sampling), patch-aligned sliding window and optional stop byte."
+cells:
+  - "1 [L307-L314]: Choose a patch-aligned initial window so the first sampled bit sees <= max_ctx_bytes of context"
+  - "2 [L315-L337]: Sample byte by byte; push each completed patch through the cached global stack"
+blocks:
+  KVCacheBitGenerator.generate__step_1:
+    loc: "bitllm_fast.py:L309-L313"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L309-L313) inside KVCacheBitGenerator.generate().
+  KVCacheBitGenerator.prefill:
+    loc: "bitllm_fast.py:L285-L290"
+    subsystem: subsystems/KVCacheBitGenerator.prefill.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "(Re)builds the cache from a byte window: complete patches go through the global stack, a trailing partial patch stays local."
+  lib_np_frombuffer:
+    loc: "numpy:L317-L317"
+    desc: "frombuffer(buffer, dtype=float, count=-1, offset=0, *, like=None)"
+  lib_np_unpackbits:
+    loc: "numpy:L317-L317"
+    desc: "unpackbits(a, /, axis=None, count=None, bitorder='big')"
+  KVCacheBitGenerator.sample_byte_bitwise:
+    loc: "bitllm_fast.py:L269-L280"
+    subsystem: subsystems/KVCacheBitGenerator.sample_byte_bitwise.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Original bit-level sampling (one Bernoulli per bit) for one byte, using the cached global context and a local KV-Cache."
+  KVCacheBitGenerator.byte_logprobs:
+    loc: "bitllm_fast.py:L232-L254"
+    subsystem: subsystems/KVCacheBitGenerator.byte_logprobs.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Exact Byte Head: log P(byte) for all 256 next-byte values via a chunked prefix tree over the local decoder with local KV-Cache."
+  sample_byte:
+    loc: "bitllm_fast.py:L82-L96"
+    subsystem: subsystems/sample_byte.yaml
+    group: "Fast Inference | Byte Head"
+    desc: "Turns 256 byte log-probabilities into one sampled byte (greedy when temperature <= 0, optional top-k / top-p)."
+  KVCacheBitGenerator.generate__step_2:
+    loc: "bitllm_fast.py:L322-L323"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L322-L323) inside KVCacheBitGenerator.generate().
+  KVCacheBitGenerator.generate__step_3:
+    loc: "bitllm_fast.py:L331-L331"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L331-L331) inside KVCacheBitGenerator.generate().
+  KVCacheBitGenerator.push_patches:
+    loc: "bitllm_fast.py:L161-L166"
+    subsystem: subsystems/KVCacheBitGenerator.push_patches.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Feeds complete patches (given as bytes) through encoder + global stack and refreshes the local conditioning.
+wires:
+  - "lib_np_frombuffer --(_chain_2 → x)--> lib_np_unpackbits"
+  - "lib_np_unpackbits --(prefix_bits → prefix_bits)--> KVCacheBitGenerator.sample_byte_bitwise"
+  - "lib_np_unpackbits --(prefix_bits → prefix_bits)--> KVCacheBitGenerator.byte_logprobs"
+  - "KVCacheBitGenerator.byte_logprobs --(logp → logp)--> sample_byte"
+  - "sample_byte --(byte → byte)--> KVCacheBitGenerator.generate__step_2"
+  - "KVCacheBitGenerator.generate__step_1 --(seq → seq)--> KVCacheBitGenerator.generate__step_2"
+  - "KVCacheBitGenerator.prefill --(partial → partial)--> KVCacheBitGenerator.generate__step_2"
+  - "KVCacheBitGenerator.generate__step_1 --(slide → slide)--> KVCacheBitGenerator.generate__step_3"

@@ -18,7 +18,7 @@ blocks:
     group: "BitLLM Model | RoPE & Attention"
     desc: "Applies Rotary Positional Embedding (RoPE) to a query or key tensor of shape (B, H, P, d_head)."
   lib_F_scaled_dot_product_attention:
-    loc: "torch.nn.functional:L127-L127"
+    loc: "torch.nn.functional:L139-L139"
     desc: "scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0,     is_causal=False, scale=None, enable_gqa=False) -> Tensor:"
   lib_RoPECausalSelfAttention_out_proj:
     loc: "torch.nn:L128-L128"

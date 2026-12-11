@@ -1,8 +1,8 @@
 subsystem: masked_bce_sum
-loc: "train_sft_colab.py:L155-L159"
+loc: "train_sft_colab.py:L156-L160"
 desc: Sum of per-bit BCE over masked (body) bits only; caller divides by the total mask count.
 blocks:
   masked_bce_sum__step_1:
-    loc: "train_sft_colab.py:L156-L158"
+    loc: "train_sft_colab.py:L157-L159"
     group: "Training | Masked Loss"
-    desc: Inline statements (L156-L158) inside masked_bce_sum().
+    desc: Inline statements (L157-L159) inside masked_bce_sum().

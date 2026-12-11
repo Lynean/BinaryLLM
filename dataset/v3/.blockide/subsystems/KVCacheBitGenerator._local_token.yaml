@@ -1,0 +1,8 @@
+subsystem: KVCacheBitGenerator._local_token
+loc: "bitllm_fast.py:L260-L263"
+desc: Embeds one new local bit token per row at local position pos.
+blocks:
+  KVCacheBitGenerator._local_token__step_1:
+    loc: "bitllm_fast.py:L261-L262"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L261-L262) inside KVCacheBitGenerator._local_token().

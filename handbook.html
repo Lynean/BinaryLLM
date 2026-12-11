@@ -379,6 +379,11 @@
       .io-arrow { transform: rotate(90deg); }
       .robot-grid, .advisor-grid { grid-template-columns: 1fr; }
     }
+    .tree-row { display: flex; gap: 6px; margin: 6px 0; }
+    .tnode { flex: 1; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 4px 2px; font-family: monospace; font-size: 12.5px; background: var(--panel-2); color: var(--muted); }
+    .tnode b { color: var(--text); }
+    .tnode.on { border-color: var(--yellow); background: rgba(251, 191, 36, 0.18); color: var(--text); }
+    .tnode.best { border-color: var(--green); background: rgba(52, 211, 153, 0.22); color: var(--text); }
   </style>
 </head>
 <body>
@@ -406,6 +411,7 @@
         <a href="#ch7"><span class="toc-num">07</span> Bước tiếp theo của bạn</a>
         <a href="#ch8"><span class="toc-num">08</span> BitLLM vs Diffusion (Vẽ ảnh &amp; Robot)</a>
         <a href="#ch9"><span class="toc-num">09</span> Học .jpg/.mp4/.bin &amp; 4 Bí kíp Tăng tốc</a>
+        <a href="#ch10"><span class="toc-num">10</span> Sổ tay KV-Cache &amp; Byte Head (đã chạy thật)</a>
       </nav>
 
       <div class="rule-pill">
@@ -1092,7 +1098,206 @@ AI tự viết: SELU.png   (Nén file code chưa từng thấy xuống chỉ cò
 
           <div class="story" style="margin-bottom:0;">
             <b class="st">🎯 Gợi ý thực hành gọn nhất cho bạn trên Colab:</b>
-            Nếu muốn tăng tốc ngay mà code vẫn ngắn gọn dễ hiểu, hãy kết hợp <b>① KV-Cache</b> + <b>② Đầu ra 256 tổ hợp (1 Byte/bước)</b> — tốc độ sinh sẽ tăng vọt hàng chục lần mà bạn không mất đi khả năng đọc/xuất mọi loại file nhị phân!
+            Nếu muốn tăng tốc ngay mà code vẫn ngắn gọn dễ hiểu, hãy kết hợp <b>① KV-Cache</b> + <b>② Đầu ra 256 tổ hợp (1 Byte/bước)</b> — tốc độ sinh sẽ tăng vọt hàng chục lần mà bạn không mất đi khả năng đọc/xuất mọi loại file nhị phân!<br/><br/>
+            ✅ <b>Đã làm thật!</b> Bí kíp ① + ② giờ đã chạy trong <code>dataset/v3/bitllm_fast.py</code> — xem <a href="#ch10" style="color:var(--green)">Chương 10</a> để biết cách hoạt động và <b>số đo thật</b> (nhanh hơn 14–33× trên laptop CPU).
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHƯƠNG 10 ==================== -->
+      <section id="ch10" class="chapter">
+        <div class="chap-header">
+          <span class="badge green">Chương 10 • Bí kíp ① + ② đã thành thật</span>
+          <h2>Sổ tay ghi nhớ (<code>KV-Cache</code>) &amp; Đoán cả chữ cái 1 lần (<code>Byte Head</code>)</h2>
+        </div>
+
+        <!-- PART 1: WHY SLOW -->
+        <div class="card">
+          <h3>1. Vì sao bản cũ sinh chậm như rùa?</h3>
+          <div class="qa-box">
+            <b class="q">❓ Câu hỏi của bạn:</b>
+            "Tăng tốc gấp ~30× bằng KV-Cache + Byte Head để chat / sinh nhạc / vẽ ảnh mượt ngay trên laptop CPU — nghĩa là sao?"
+          </div>
+          <div class="story">
+            <b class="st">✏️ Ví dụ bạn nhỏ chép chính tả:</b>
+            Cô giáo đọc chính tả, bạn nhỏ mỗi lần viết thêm <b>1 nét</b> lại <b>đọc to cả bài từ chữ đầu tiên</b> rồi mới viết nét tiếp. Bài dài 128 chữ, mỗi chữ có 8 nét (8 công tắc) → để viết 1 chữ mới bạn ấy phải đọc lại cả bài <b>8 lần</b>!<br/><br/>
+            Hàm <code>generate_raw_bytes</code> cũ làm y hệt: với <b>mỗi công tắc</b> mới, nó cho chạy lại <b>cả 3 Cỗ máy</b> trên toàn bộ quá khứ. Trên laptop CPU, mỗi chữ cái mất khoảng <b>0,4–0,7 giây</b> — vẽ 1 bức ảnh 24×24 mất tới <b>~12 phút</b>.
+          </div>
+        </div>
+
+        <!-- PART 2: KV CACHE -->
+        <div class="card">
+          <h3>2. Bí kíp ① KV-Cache: Mỗi tờ hồ sơ chỉ làm <b>đúng 1 lần</b> rồi cất vào tủ</h3>
+          <div class="story">
+            <b class="st">📚 Nhớ lại Thư viện Q-K-V ở Chương 03:</b>
+            Mỗi tờ hồ sơ quá khứ có 1 <b>Nhãn gáy sách (<code>K</code>)</b> và 1 <b>Nội dung (<code>V</code>)</b>. Nhãn và nội dung của tờ cũ <b>không bao giờ thay đổi</b> khi ta viết thêm chữ mới (vì nhờ <b>tấm bìa che tương lai</b>, tờ cũ không được nhìn tờ mới). Vậy thì tính lại làm gì?<br/><br/>
+            👉 <b>KV-Cache = cuốn sổ tay:</b> tờ nào làm xong thì chép <code>K</code>, <code>V</code> của nó vào sổ, cất đi. Khi có tờ mới, Máy 2 chỉ cần tính <b>đúng 1 tờ mới</b> rồi tra sổ tay cho phần quá khứ.
+          </div>
+
+          <div class="def-grid">
+            <div class="def-box">
+              <div class="def-title">🤫 Phát hiện quan trọng nhờ "Dịch Phải 2 Lần" (Chương 04)</div>
+              Trong lúc Máy 3 viết 16 công tắc của <b>mảnh hiện tại</b>, câu gợi ý của Máy 2 chỉ dựa trên các <b>mảnh trước</b> → câu gợi ý <b>không đổi suốt cả mảnh</b>!<br/>
+              👉 Máy 2 (8 tầng to, nặng nhất) chỉ phải chạy <b>1 lần cho mỗi mảnh</b> thay vì 16 lần.
+            </div>
+            <div class="def-box green">
+              <div class="def-title">🪟 Máy 1 chỉ cần nhớ 2 mảnh cuối</div>
+              Khung trượt 3 ô (Chương 02) chỉ nhìn <b>mảnh hiện tại + 2 mảnh trước</b>. Nên Máy 1 chỉ giữ lại <b>2 mảnh cuối</b> trong túi áo, không phải gom lại cả cuốn truyện.
+            </div>
+            <div class="def-box yellow">
+              <div class="def-title">🧩 Lưu ý về kích thước mảnh</div>
+              Để dễ hiểu, các chương trước vẽ mỗi mảnh là 8 công tắc. Trong bản <code>v3</code> thật, <b>mỗi mảnh = 16 công tắc = 2 chữ cái (2 byte)</b>. Vì thế Máy 2 chạy <b>1 lần cho mỗi 2 chữ cái</b>.
+            </div>
+          </div>
+
+          <div class="math-box">
+            <div class="math-box-title">Hộp Đen KVCacheBitGenerator (dataset/v3/bitllm_fast.py)</div>
+            <div class="io-flow">
+              <div class="io-node in">
+                <span class="io-tag">Đầu vào</span><br/>
+                1. <b>1 mảnh mới</b> vừa viết xong (16 công tắc)<br/>
+                2. Sổ tay <code>K</code>, <code>V</code> của các mảnh cũ
+              </div>
+              <div class="io-arrow">➔</div>
+              <div class="io-node proc">
+                <span class="io-tag">Chỉ tính 1 tờ</span><br/>
+                Máy 1 (nhớ 2 mảnh cuối) → Máy 2 (8 tầng, tra sổ tay)
+              </div>
+              <div class="io-arrow">➔</div>
+              <div class="io-node out">
+                <span class="io-tag">Đầu ra</span><br/>
+                Câu gợi ý cho mảnh tiếp theo<br/>
+                + sổ tay dày thêm 1 trang
+              </div>
+            </div>
+          </div>
+
+          <!-- WIDGET A -->
+          <div class="widget">
+            <div class="widget-head">
+              <span class="widget-title">🧪 Kéo thử: Muốn viết 1 chữ cái mới, Máy 2 phải xử lý bao nhiêu tờ hồ sơ?</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; font-size:14px; margin-bottom:8px;">
+              <span>Độ dài quá khứ: <b id="kvCtxLabel" style="color:var(--yellow)">128 chữ cái</b></span>
+              <input id="kvCtx" type="range" min="16" max="512" step="16" value="128" oninput="renderKV()" style="flex:1; max-width:300px;" />
+            </div>
+            <div id="kvBars"></div>
+            <div id="kvMsg" class="status-banner ok"></div>
+          </div>
+
+          <div class="story" style="margin-bottom:0;">
+            <b class="st">🏋️ Ít việc hơn cả nghìn lần, sao chỉ nhanh hơn ~30 lần?</b>
+            Mỗi lần Máy 2 chạy — dù chỉ 1 tờ — nó vẫn phải <b>mở kho 25 triệu núm vặn</b> (khoảng <b>100 MB</b>) ra đọc từ đầu đến cuối. Giống như hỏi thủ thư 1 câu thôi nhưng thủ thư vẫn phải <b>đi bộ hết dãy tủ sách</b>. Trên laptop, việc "đi bộ" này tốn khoảng <b>8 mili-giây cho mỗi chữ cái</b> — đó là <b>bức tường tốc độ</b> mà sổ tay không phá được. Phần còn lại là thời gian Máy 3 làm việc.
+          </div>
+        </div>
+
+        <!-- PART 3: BYTE HEAD -->
+        <div class="card">
+          <h3>3. Bí kíp ② Byte Head: Nhìn cả 256 chữ cái rồi mới chọn</h3>
+          <div class="story">
+            <b class="st">🌳 Ví dụ Cây ngã rẽ 8 tầng:</b>
+            Mỗi chữ cái là 8 công tắc. Hãy tưởng tượng 1 cái cây: ở gốc rẽ trái (<code>0</code>) hoặc phải (<code>1</code>), mỗi nhánh lại rẽ đôi tiếp... sau 8 lần rẽ ta có <b>256 chiếc lá</b> = 256 chữ cái có thể có.<br/><br/>
+            • <b>Cách cũ (đi từng bước):</b> đứng ở mỗi ngã rẽ, chọn nhánh <b>trông có vẻ tốt nhất lúc đó</b>, không bao giờ quay đầu. Có thể đi lạc vào 1 nhánh "đông người nhưng toàn lá nhỏ".<br/>
+            • <b>Byte Head:</b> Máy 3 rất nhỏ (chỉ 2 tầng), nên ta cho nó <b>chạy thử mọi nhánh cùng lúc</b>: tổng cộng chỉ <b>255 ngã rẽ</b> (1 + 2 + 4 + … + 128), gom thành <b>3 đợt chạy</b> thay vì 8. Xác suất của mỗi chiếc lá = <b>nhân xác suất 8 ngã rẽ trên đường đi</b> — chính xác tuyệt đối, <b>không cần train lại</b>!
+          </div>
+
+          <!-- WIDGET B -->
+          <div class="widget">
+            <div class="widget-head">
+              <span class="widget-title">🧪 Cây mini 3 tầng (8 lá): Đi từng bước vs Byte Head</span>
+              <div class="btn-row">
+                <button id="treeGreedyBtn" class="btn" onclick="setTreeMode('greedy')">🚶 Đi từng bước (chọn nhánh to nhất)</button>
+                <button id="treeByteBtn" class="btn active" onclick="setTreeMode('byte')">🌳 Byte Head (nhìn hết lá)</button>
+              </div>
+            </div>
+            <div id="treeBox"></div>
+            <div id="treeMsg" class="status-banner ok"></div>
+          </div>
+
+          <div class="def-grid">
+            <div class="def-box green">
+              <div class="def-title">🎯 Chọn đúng chữ cái chắc nhất</div>
+              Khi cần câu trả lời ổn định (vd Agent 2 viết code để chấm <code>Pass@1</code>), Byte Head chọn <b>chiếc lá to nhất trong 256 lá</b>, không bị lạc như cách đi từng bước.
+            </div>
+            <div class="def-box purple">
+              <div class="def-title">🎛️ Núm "Sáng tạo" chuẩn hơn</div>
+              Có đủ 256 xác suất trong tay nên chỉnh được <b>nhiệt độ</b>, <b>top-k</b>, <b>top-p</b> ở mức chữ cái — giống hệt cách ChatGPT chọn chữ.
+            </div>
+            <div class="def-box pink">
+              <div class="def-title">🛑 Biết tự dừng gọn gàng</div>
+              Chữ cái <code>0xFF</code> (Hết bài) giờ chỉ là <b>1 chiếc lá</b> → vừa chọn trúng là dừng ngay, không phải đoán lần lượt 8 công tắc <code>1</code>.
+            </div>
+          </div>
+
+          <div class="qa-box">
+            <b class="q">❓ Khác gì bí kíp ② ở Chương 09?</b>
+            Chương 09 đề xuất <b>lắp thêm 1 lớp mới</b> chọn 1 trong 256 tổ hợp — cách đó phải <b>train lại</b>. Byte Head ở đây <b>dùng lại nguyên Máy 3 cũ</b>, chỉ đổi cách hỏi, nên checkpoint <code>bitllm_omni_v3_rope.pt</code> dùng được ngay. Đổi lại, trên CPU nó <b>hơi chậm hơn</b> cách đi từng bước có sổ tay (vì phải tính 255 ngã rẽ thay vì 8) — bù lại được 3 lợi ích ở trên. Trên GPU, chạy song song nên gần như không mất thêm thời gian.
+          </div>
+        </div>
+
+        <!-- PART 4: SLIDING WINDOW -->
+        <div class="card">
+          <h3>4. Bàn học chỉ có chỗ cho 64 mảnh: dọn bàn thế nào?</h3>
+          <div class="story">
+            <b class="st">🧹 Ví dụ dọn bàn học:</b>
+            Lúc học, BitLLM chỉ quen nhìn <b>128 chữ cái quá khứ</b> (64 mảnh). Khi bàn đầy, bản mới <b>dọn đi 1/4 số tờ cũ nhất</b>, rồi chép lại sổ tay cho các tờ còn lại, đánh số trang lại từ <code>0</code> — đúng như lúc đi học.<br/>
+            ⚠️ Luật vàng (đã sửa từ trước, không được phá!): <b>chỉ được dọn nguyên mảnh</b>, không bao giờ cắt giữa 1 chữ cái, nếu không mọi công tắc sẽ lệch 1 ô và máy sinh ra rác.
+          </div>
+        </div>
+
+        <!-- PART 5: RESULTS -->
+        <div class="card">
+          <h3>5. Kết quả đo thật trên laptop CPU</h3>
+          <table class="clean">
+            <thead>
+              <tr><th>Tình huống</th><th>Bản cũ</th><th>Sổ tay + đi từng bước</th><th>Sổ tay + Byte Head</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>💬 Chat / Code / Nhạc</b><br/><span class="muted">bàn học 128 chữ cái</span></td>
+                <td>~410–470 ms/chữ</td>
+                <td>20–28 ms (<b style="color:var(--green)">17–21×</b>)</td>
+                <td>24–34 ms (<b style="color:var(--green)">14–17×</b>)</td>
+              </tr>
+              <tr>
+                <td><b>🤖 Agent 2 viết hàm</b><br/><span class="muted">đề bài 212 chữ, bàn 512 chữ</span></td>
+                <td>674 ms/chữ</td>
+                <td>20,7 ms (<b style="color:var(--yellow)">33×</b>)</td>
+                <td>24,5 ms (<b style="color:var(--yellow)">28×</b>)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="bar-row">
+            <div>🖼️ Vẽ ảnh 24×24 (1.728 chữ cái)</div>
+            <div class="bar-track"><div class="bar-fill" style="width:6%"></div></div>
+            <div style="font-family:monospace; text-align:right; color:var(--green);">~12 phút → 46 giây</div>
+          </div>
+          <div class="bar-row">
+            <div>🤖 Agent 2 viết thân hàm 60 chữ</div>
+            <div class="bar-track"><div class="bar-fill" style="width:4%"></div></div>
+            <div style="font-family:monospace; text-align:right; color:var(--green);">40 giây → 1,5 giây</div>
+          </div>
+          <p class="muted">Đề bài càng dài thì bản cũ càng chậm (vì phải đọc lại nhiều hơn), còn bản mới gần như không đổi — nên Agent 2 với đề bài dài được lợi nhiều nhất. Số đo có dao động giữa các lần chạy.</p>
+
+          <div class="def-grid">
+            <div class="def-box green">
+              <div class="def-title">✅ Có thật sự "giống hệt" không? Đã kiểm tra!</div>
+              • Số dự đoán có sổ tay vs tính lại từ đầu: lệch tối đa <code>0.00000077</code> (sai số làm tròn).<br/>
+              • Byte Head vs thử vét cạn cả 256 chữ: lệch <code>≤ 0.0000014</code>, tổng xác suất đúng bằng <code>1</code>.<br/>
+              • Chế độ <code>mode="bit"</code> cùng hạt giống ngẫu nhiên → sinh ra <b>giống hệt từng chữ cái</b> với hàm cũ (khi dọn bàn từng mảnh một, <code>slide_bytes=2</code>).
+            </div>
+            <div class="def-box yellow">
+              <div class="def-title">⌨️ Thử ngay trên laptop</div>
+              <code>cd dataset/v3</code><br/>
+              <code>python bitllm_fast.py chat</code><br/>
+              <code>python bitllm_fast.py code "Write a function to reverse a string."</code><br/>
+              <code>python bitllm_fast.py music</code> · <code>image</code><br/>
+              <code>python bitllm_fast.py bench</code> (đo tốc độ) · <code>check</code> (kiểm tra giống hệt)
+            </div>
+          </div>
+          <div class="story" style="margin-bottom:0;">
+            <b class="st">🔌 Không phải sửa code cũ:</b>
+            <code>generate_raw_bytes</code> trong <code>train_colab_v3.py</code> giờ <b>tự dùng bản nhanh</b> (<code>use_cache=True</code>) nếu có file <code>bitllm_fast.py</code> bên cạnh. Muốn chạy kiểu cũ để so sánh thì đặt <code>use_cache=False</code>. Muốn lấy mẫu từng công tắc như ngày xưa thì đặt <code>mode="bit"</code>.
           </div>
         </div>
       </section>
@@ -1435,6 +1640,75 @@ AI tự viết: SELU.png   (Nén file code chưa từng thấy xuống chỉ cò
       }, 260);
     }
 
+    // ===== Chương 10: KV-Cache work counter =====
+    function renderKV() {
+      const C = parseInt(document.getElementById('kvCtx').value);
+      document.getElementById('kvCtxLabel').textContent = `${C} chữ cái (${C / 2} mảnh)`;
+      const P = C / 2;
+      const oldWork = 8 * P;      // 8 lần chạy cho 8 công tắc, mỗi lần P tờ hồ sơ
+      const newWork = 0.5;        // 1 tờ mới cho mỗi mảnh = mỗi 2 chữ cái
+      const rows = [
+        { name: 'Bản cũ: chạy lại cả quá khứ cho từng công tắc', val: oldWork, color: 'var(--red)' },
+        { name: 'Có sổ tay KV-Cache: 1 tờ mới / 2 chữ cái', val: newWork, color: 'var(--green)' },
+      ];
+      const maxLog = Math.log10(8 * 256 + 1);
+      document.getElementById('kvBars').innerHTML = rows.map(r => `
+        <div class="bar-row">
+          <div>${r.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, Math.log10(r.val + 1) / maxLog * 100)}%; background:${r.color}"></div></div>
+          <div style="font-family:monospace; text-align:right; color:${r.color};">${r.val} tờ</div>
+        </div>`).join('');
+      const real = C <= 128 ? '~14–21×' : '~28–33×';
+      document.getElementById('kvMsg').innerHTML =
+        `📉 Máy 2 làm ít việc hơn <b>${(oldWork / newWork).toLocaleString('vi-VN')} lần</b> (thanh vẽ theo thang log). ` +
+        `Nhưng tốc độ đo thật chỉ nhanh hơn <b>${real}</b> — vì mỗi lần chạy vẫn phải đọc cả kho 100 MB núm vặn (xem ví dụ thủ thư bên dưới).`;
+    }
+
+    // ===== Chương 10: Byte Head mini tree (3 công tắc = 8 lá) =====
+    const treeLeaves = [0.14, 0.14, 0.14, 0.13, 0.40, 0.02, 0.02, 0.01];
+    let treeMode = 'byte';
+    function setTreeMode(m) {
+      treeMode = m;
+      document.getElementById('treeGreedyBtn').classList.toggle('active', m === 'greedy');
+      document.getElementById('treeByteBtn').classList.toggle('active', m === 'byte');
+      renderTree();
+    }
+    function renderTree() {
+      const levels = [];
+      for (let d = 0; d <= 3; d++) {
+        const n = 1 << d, span = 8 / n;
+        levels.push(Array.from({ length: n }, (_, i) => treeLeaves.slice(i * span, (i + 1) * span).reduce((a, b) => a + b, 0)));
+      }
+      let path = [0];
+      if (treeMode === 'greedy') {
+        for (let d = 1; d <= 3; d++) {
+          const p = path[d - 1], l = levels[d][2 * p], r = levels[d][2 * p + 1];
+          path.push(l >= r ? 2 * p : 2 * p + 1);
+        }
+      } else {
+        const best = treeLeaves.indexOf(Math.max(...treeLeaves));
+        path = [0, best >> 2, best >> 1, best];
+      }
+      const label = (d, i) => d === 0 ? 'gốc' : i.toString(2).padStart(d, '0');
+      document.getElementById('treeBox').innerHTML = levels.map((row, d) => `
+        <div class="tree-row">${row.map((v, i) => {
+          const on = path[d] === i;
+          const cls = 'tnode' + (on ? (d === 3 && treeMode === 'byte' ? ' best' : ' on') : '');
+          return `<div class="${cls}">${label(d, i)}<br/><b>${Math.round(v * 100)}%</b></div>`;
+        }).join('')}</div>`).join('');
+      const leaf = path[3], code = leaf.toString(2).padStart(3, '0');
+      const msg = document.getElementById('treeMsg');
+      if (treeMode === 'greedy') {
+        msg.className = 'status-banner bad';
+        msg.innerHTML = `🚶 Đi từng bước: ngã rẽ đầu chọn <code>0</code> (55% &gt; 45%), rồi cứ thế đi tiếp... và dừng ở lá <code>${code}</code> chỉ có <b>${Math.round(treeLeaves[leaf] * 100)}%</b>. Bị lạc vào nhánh "đông người nhưng toàn lá nhỏ"!`;
+      } else {
+        msg.className = 'status-banner ok';
+        msg.innerHTML = `🌳 Byte Head tính xác suất của <b>tất cả lá</b> (nhân các ngã rẽ trên đường đi) rồi chọn lá to nhất: <code>${code}</code> với <b>${Math.round(treeLeaves[leaf] * 100)}%</b>. Chữ cái thật có 8 tầng = 256 lá, cách làm y hệt.`;
+      }
+    }
+
+    renderKV();
+    renderTree();
     renderDiffDemo();
   </script>
 </body>

@@ -1,0 +1,9 @@
+subsystem: import_fast_generator
+loc: "train_sft_colab.py:L317-L327"
+desc: Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
+constants: [HERE=Path(__file__).resolve().parent]
+blocks:
+  import_fast_generator__step_1:
+    loc: "train_sft_colab.py:L322-L324"
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Inline statements (L322-L324) inside import_fast_generator().

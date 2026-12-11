@@ -1,0 +1,23 @@
+subsystem: KVCacheBitGenerator.push_patches
+loc: "bitllm_fast.py:L161-L166"
+desc: Feeds complete patches (given as bytes) through encoder + global stack and refreshes the local conditioning.
+blocks:
+  lib_torch_from_numpy:
+    loc: "torch:L164-L164"
+    desc: "from_numpy(ndarray) -> Tensor"
+  KVCacheBitGenerator._encode:
+    loc: "bitllm_fast.py:L149-L157"
+    subsystem: subsystems/KVCacheBitGenerator._encode.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Encodes complete patches (bit_emb -> strided patch conv -> causal conv using the 2-patch history -> LayerNorm)."
+  KVCacheBitGenerator._global_forward:
+    loc: "bitllm_fast.py:L128-L144"
+    subsystem: subsystems/KVCacheBitGenerator._global_forward.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Runs the 8 global layers on n new patch tokens, appending their RoPE-rotated K/V to the cache."
+  KVCacheBitGenerator.push_patches__step_1:
+    loc: "bitllm_fast.py:L166-L166"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L166-L166) inside KVCacheBitGenerator.push_patches().
+wires:
+  - "KVCacheBitGenerator._encode --(tokens → x)--> KVCacheBitGenerator._global_forward"

@@ -1,0 +1,13 @@
+subsystem: KVCacheBitGenerator._local_logits
+loc: "bitllm_fast.py:L171-L178"
+desc: Runs the local bit decoder on R candidate bit sequences of the current patch (shifted with BOS=2).
+blocks:
+  KVCacheBitGenerator._local_logits__step_1:
+    loc: "bitllm_fast.py:L172-L173"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L172-L173) inside KVCacheBitGenerator._local_logits().
+  lib_torch_arange:
+    loc: "torch:L174-L174"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+wires:
+  - "KVCacheBitGenerator._local_logits__step_1 --(n → x)--> lib_torch_arange"

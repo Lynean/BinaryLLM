@@ -1,71 +1,71 @@
 subsystem: train_sft
-loc: "train_sft_colab.py:L211-L260"
+loc: "train_sft_colab.py:L212-L261"
 desc: "Prompt-masked SFT loop: micro-batch 16 x grad-accum 4, fp16 AMP, global mask-count normalisation, best-val checkpointing."
 cells:
-  - "1 [L228-L235]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
-  - "2 [L236-L260]: Accumulate masked BCE gradients, clip, and step"
+  - "1 [L229-L236]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
+  - "2 [L237-L261]: Accumulate masked BCE gradients, clip, and step"
 blocks:
   train_sft__step_1:
-    loc: "train_sft_colab.py:L213-L217"
+    loc: "train_sft_colab.py:L214-L218"
     group: "Training | SFT Loop"
-    desc: Inline statements (L213-L217) inside train_sft().
+    desc: Inline statements (L214-L218) inside train_sft().
   lr_factor:
-    loc: "train_sft_colab.py:L194-L200"
+    loc: "train_sft_colab.py:L195-L201"
     subsystem: subsystems/lr_factor.yaml
     group: "Training | Schedule"
     desc: "Linear warm-up then cosine decay to min_ratio of the base LR, as a LambdaLR multiplier."
   train_sft__step_2:
-    loc: "train_sft_colab.py:L219-L224"
+    loc: "train_sft_colab.py:L220-L225"
     group: "Training | SFT Loop"
-    desc: Inline statements (L219-L224) inside train_sft().
+    desc: Inline statements (L220-L225) inside train_sft().
   epoch_order:
-    loc: "train_sft_colab.py:L128-L132"
+    loc: "train_sft_colab.py:L129-L133"
     subsystem: subsystems/epoch_order.yaml
     group: "Data | Sampling"
     desc: "Builds the epoch sample order: every record once, @example records repeated `upsample` times, shuffled."
   train_sft__step_3:
-    loc: "train_sft_colab.py:L226-L226"
+    loc: "train_sft_colab.py:L227-L227"
     group: "Training | SFT Loop"
-    desc: Inline statements (L226-L226) inside train_sft().
+    desc: Inline statements (L227-L227) inside train_sft().
   train_sft__step_4:
-    loc: "train_sft_colab.py:L233-L234"
+    loc: "train_sft_colab.py:L234-L235"
     group: "Training | SFT Loop"
-    desc: Inline statements (L233-L234) inside train_sft().
+    desc: Inline statements (L234-L235) inside train_sft().
   train_sft__step_5:
-    loc: "train_sft_colab.py:L235-L238"
+    loc: "train_sft_colab.py:L236-L239"
     group: "Training | SFT Loop"
-    desc: Inline statements (L235-L238) inside train_sft().
+    desc: Inline statements (L236-L239) inside train_sft().
   to_bit_tensors:
-    loc: "train_sft_colab.py:L141-L145"
+    loc: "train_sft_colab.py:L142-L146"
     subsystem: subsystems/to_bit_tensors.yaml
     group: "Data | Sampling"
     desc: Converts byte rows + byte masks into 0/1 bit tensors and per-bit masks on DEVICE.
   masked_bce_sum:
-    loc: "train_sft_colab.py:L155-L159"
+    loc: "train_sft_colab.py:L156-L160"
     subsystem: subsystems/masked_bce_sum.yaml
     group: "Training | Masked Loss"
     desc: Sum of per-bit BCE over masked (body) bits only; caller divides by the total mask count.
   train_sft__step_6:
-    loc: "train_sft_colab.py:L243-L244"
+    loc: "train_sft_colab.py:L244-L245"
     group: "Training | SFT Loop"
-    desc: Inline statements (L243-L244) inside train_sft().
+    desc: Inline statements (L244-L245) inside train_sft().
   train_sft__step_7:
-    loc: "train_sft_colab.py:L245-L249"
+    loc: "train_sft_colab.py:L246-L250"
     group: "Training | SFT Loop"
-    desc: Inline statements (L245-L249) inside train_sft().
+    desc: Inline statements (L246-L250) inside train_sft().
   evaluate_loss:
-    loc: "train_sft_colab.py:L170-L181"
+    loc: "train_sft_colab.py:L171-L182"
     subsystem: subsystems/evaluate_loss.yaml
     group: "Training | Validation"
     desc: "Mean masked BCE (nats per body bit) over a whole split, in eval mode."
   train_sft__step_8:
-    loc: "train_sft_colab.py:L255-L256"
+    loc: "train_sft_colab.py:L256-L257"
     group: "Training | SFT Loop"
-    desc: Inline statements (L255-L256) inside train_sft().
+    desc: Inline statements (L256-L257) inside train_sft().
   train_sft__step_9:
-    loc: "train_sft_colab.py:L257-L258"
+    loc: "train_sft_colab.py:L258-L259"
     group: "Training | SFT Loop"
-    desc: Inline statements (L257-L258) inside train_sft().
+    desc: Inline statements (L258-L259) inside train_sft().
 wires:
   - "train_sft__step_1 --(total_steps → total)--> lr_factor"
   - "train_sft__step_1 --(samples_per_epoch → samples_per_epoch)--> train_sft__step_2"

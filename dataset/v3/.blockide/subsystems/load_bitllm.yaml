@@ -1,0 +1,14 @@
+subsystem: load_bitllm
+loc: "bitllm_fast.py:L359-L369"
+desc: Builds BitLLM v3 on CPU/GPU and loads a checkpoint (random init allowed for smoke tests).
+blocks:
+  import_v3_module:
+    loc: "bitllm_fast.py:L344-L350"
+    subsystem: subsystems/import_v3_module.yaml
+    group: "Fast Inference | Setup"
+    desc: Imports BitLLM (and the reference slow generator) from train_colab_v3.py next to this file.
+    constants: [HERE=Path(__file__).resolve().parent]
+  load_bitllm__step_1:
+    loc: "bitllm_fast.py:L363-L365"
+    group: "Fast Inference | Setup"
+    desc: Inline statements (L363-L365) inside load_bitllm().

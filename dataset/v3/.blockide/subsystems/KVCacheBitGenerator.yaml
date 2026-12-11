@@ -1,0 +1,24 @@
+subsystem: KVCacheBitGenerator
+loc: "bitllm_fast.py:L105-L115"
+desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
+blocks:
+  KVCacheBitGenerator__step_1:
+    loc: "bitllm_fast.py:L106-L111"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L106-L111) inside KVCacheBitGenerator().
+  rope_tables:
+    loc: "bitllm_fast.py:L50-L54"
+    subsystem: subsystems/rope_tables.yaml
+    group: "Fast Inference | RoPE"
+    desc: "Precomputes RoPE cos/sin tables of shape (max_len, d_head // 2) with the exact formula used in training."
+  KVCacheBitGenerator__step_2:
+    loc: "bitllm_fast.py:L113-L114"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L113-L114) inside KVCacheBitGenerator().
+    constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
+  KVCacheBitGenerator.reset_state:
+    loc: "bitllm_fast.py:L118-L123"
+    subsystem: subsystems/KVCacheBitGenerator.reset_state.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Clears the KV cache, causal-conv history and global conditioning."

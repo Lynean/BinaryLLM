@@ -1,20 +1,20 @@
 subsystem: pad_records
-loc: "train_sft_colab.py:L90-L103"
+loc: "train_sft_colab.py:L91-L104"
 desc: Pads every packed record to block_bytes and builds the byte-level loss mask (1 only on body + 0xFF).
 constants: ["EXAMPLE_MARKER=b'# @example '"]
 blocks:
   pad_records__step_1:
-    loc: "train_sft_colab.py:L91-L94"
+    loc: "train_sft_colab.py:L92-L95"
     group: "Data | Padding & Masking"
-    desc: Inline statements (L91-L94) inside pad_records().
+    desc: Inline statements (L92-L95) inside pad_records().
   pad_records__step_2:
-    loc: "train_sft_colab.py:L98-L98"
+    loc: "train_sft_colab.py:L99-L99"
     group: "Data | Padding & Masking"
-    desc: Inline statements (L98-L98) inside pad_records().
+    desc: Inline statements (L99-L99) inside pad_records().
   pad_records__step_3:
-    loc: "train_sft_colab.py:L99-L101"
+    loc: "train_sft_colab.py:L100-L102"
     group: "Data | Padding & Masking"
-    desc: Inline statements (L99-L101) inside pad_records().
+    desc: Inline statements (L100-L102) inside pad_records().
     constants: ["EXAMPLE_MARKER=b'# @example '"]
 wires:
   - "pad_records__step_1 --(data → data)--> pad_records__step_3"

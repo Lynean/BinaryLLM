@@ -1,0 +1,8 @@
+subsystem: KVCacheBitGenerator.reset_state
+loc: "bitllm_fast.py:L118-L123"
+desc: "Clears the KV cache, causal-conv history and global conditioning."
+blocks:
+  KVCacheBitGenerator.reset_state__step_1:
+    loc: "bitllm_fast.py:L119-L123"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L119-L123) inside KVCacheBitGenerator.reset_state().

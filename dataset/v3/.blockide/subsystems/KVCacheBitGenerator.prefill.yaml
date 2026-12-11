@@ -1,0 +1,14 @@
+subsystem: KVCacheBitGenerator.prefill
+loc: "bitllm_fast.py:L285-L290"
+desc: "(Re)builds the cache from a byte window: complete patches go through the global stack, a trailing partial patch stays local."
+blocks:
+  KVCacheBitGenerator.reset_state:
+    loc: "bitllm_fast.py:L118-L123"
+    subsystem: subsystems/KVCacheBitGenerator.reset_state.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Clears the KV cache, causal-conv history and global conditioning."
+  KVCacheBitGenerator.push_patches:
+    loc: "bitllm_fast.py:L161-L166"
+    subsystem: subsystems/KVCacheBitGenerator.push_patches.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Feeds complete patches (given as bytes) through encoder + global stack and refreshes the local conditioning.

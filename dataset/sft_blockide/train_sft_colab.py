@@ -7,6 +7,7 @@ Colab layout (all files in one Drive folder, default /content/drive/MyDrive/BitL
     sft_val.bin   / sft_val_index.npy
     sft_eval.jsonl                         held-out leaf specs with verified @example rows
     sandbox_worker.py                      sandboxed @example executor for Pass@1
+    bitllm_fast.py                         KV-Cache + Byte Head generator (~30x faster Pass@1 decoding)
     train_sft_colab.py                     this file
 
     %cd /content/drive/MyDrive/BitLLM
@@ -309,6 +310,43 @@ def generate_bodies(model, prompts, max_new_bytes, temperature=0.0):
     return bodies
 
 
+# @desc Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
+# @out gen_cls: type - KVCacheBitGenerator class or None
+# @group Inference | Fast KV-Cache Generation
+# @color green
+def import_fast_generator():
+    gen_cls = None
+    for d in (HERE, HERE.parent / "v3"):
+        path = d / "bitllm_fast.py"
+        if path.exists():
+            spec = importlib.util.spec_from_file_location("bitllm_fast", str(path))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            gen_cls = mod.KVCacheBitGenerator
+            break
+    return gen_cls
+
+
+# @desc Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
+# @in gen_cls: type - KVCacheBitGenerator class
+# @in model: BitLLM - Model
+# @in prompts: list - Prompt byte strings
+# @in max_new_bytes: int - Cap on generated body bytes per prompt (also bounded by the 512 B window)
+# @in temperature: float - Byte temperature (0 = greedy)
+# @out bodies: list - (body_bytes_without_eof, stopped_with_0xFF) per prompt
+# @group Inference | Fast KV-Cache Generation
+# @color green
+def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0):
+    gen = gen_cls(model)
+    bodies = []
+    for p in prompts:
+        n_new = max(0, min(max_new_bytes, BLOCK_BYTES - len(p)))
+        gen_bytes = gen.generate(p, n_new, temperature, mode="byte", max_ctx_bytes=BLOCK_BYTES, stop=bytes([EOF_BYTE]))[len(p):]
+        stopped = gen_bytes.endswith(bytes([EOF_BYTE]))
+        bodies.append((gen_bytes[:-1] if stopped else gen_bytes, stopped))
+    return bodies
+
+
 # @desc spec_runner-compatible equality: dict expectations match as subsets, everything else by ==.
 # @in actual: Any - Value returned by generated code
 # @in expected: Any - Literal expected value
@@ -389,11 +427,15 @@ def evaluate_pass_at_1(model, eval_path, args):
     order = np.argsort([len(p) for p in prompts])  # similar lengths per batch -> less wasted span
     gens = [None] * len(recs)
     t0 = time.time()
+    gen_cls = import_fast_generator() if args.gen == "fast" else None
+    print(f"[generate] {'KV-Cache + Byte Head (bitllm_fast.py)' if gen_cls else 'batched full-recompute'} decoding")
     for i in range(0, len(order), args.eval_batch):
         idx = order[i : i + args.eval_batch]
         batch_prompts = [prompts[j] for j in idx]
         max_new = min(args.max_new_bytes, BLOCK_BYTES - max(len(p) for p in batch_prompts))
-        for j, g in zip(idx, generate_bodies(model, batch_prompts, max_new, args.temperature)):
+        batch_gens = (generate_bodies_fast(gen_cls, model, batch_prompts, args.max_new_bytes, args.temperature) if gen_cls
+                      else generate_bodies(model, batch_prompts, max_new, args.temperature))
+        for j, g in zip(idx, batch_gens):
             gens[j] = g
         print(f"  [generate] {min(i + args.eval_batch, len(order))}/{len(order)} | {time.time() - t0:.0f}s", flush=True)
     bodies = [g[0].decode("utf-8", errors="replace") for g in gens]
@@ -444,6 +486,8 @@ def main():
     ap.add_argument("--eval-batch", type=int, default=32)
     ap.add_argument("--max-new-bytes", type=int, default=320)
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy (standard Pass@1)")
+    ap.add_argument("--gen", choices=["fast", "batched"], default="fast",
+                    help="fast = KV-Cache + Byte Head (needs bitllm_fast.py); batched = old full-recompute bit decoding")
     ap.add_argument("--eval-only", action="store_true", help="Skip training; evaluate --out (or --pretrained if --out is missing)")
     ap.add_argument("--skip-eval", action="store_true")
     ap.add_argument("--smoke", action="store_true", help="CPU smoke test: random init allowed, 2 steps, 4 eval specs")

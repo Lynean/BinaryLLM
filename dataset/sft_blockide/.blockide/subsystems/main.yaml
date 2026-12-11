@@ -1,51 +1,51 @@
 subsystem: main
-loc: "train_sft_colab.py:L430-L472"
+loc: "train_sft_colab.py:L472-L516"
 desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
 constants: [HERE=Path(__file__).resolve().parent]
 blocks:
   main__step_1:
-    loc: "train_sft_colab.py:L431-L451"
+    loc: "train_sft_colab.py:L473-L495"
     group: "Entry | CLI"
-    desc: Inline statements (L431-L451) inside main().
+    desc: Inline statements (L473-L495) inside main().
     constants: [HERE=Path(__file__).resolve().parent]
   main__step_2:
-    loc: "train_sft_colab.py:L453-L454"
+    loc: "train_sft_colab.py:L497-L498"
     group: "Entry | CLI"
-    desc: Inline statements (L453-L454) inside main().
+    desc: Inline statements (L497-L498) inside main().
   main__step_3:
-    loc: "train_sft_colab.py:L455-L457"
+    loc: "train_sft_colab.py:L499-L501"
     group: "Entry | CLI"
-    desc: Inline statements (L455-L457) inside main().
+    desc: Inline statements (L499-L501) inside main().
   load_model:
-    loc: "train_sft_colab.py:L68-L79"
+    loc: "train_sft_colab.py:L69-L80"
     subsystem: subsystems/load_model.yaml
     group: "Setup | Model Loading"
     desc: Builds BitLLM with the pre-training hyper-parameters and loads a state_dict checkpoint (strips torch.compile prefixes).
     constants: ["MODEL_KW=dict(patch_size=16, d_global=512, d_local=192, n_global_layers=8, n_l..."]
   load_split:
-    loc: "train_sft_colab.py:L112-L118"
+    loc: "train_sft_colab.py:L113-L119"
     subsystem: subsystems/load_split.yaml
     group: "Data | Padding & Masking"
     desc: "Loads one split (sft_<name>.bin + index) and returns padded bytes, masks and @example flags."
     constants: [BLOCK_BYTES=512]
   main__step_4:
-    loc: "train_sft_colab.py:L467-L468"
+    loc: "train_sft_colab.py:L511-L512"
     group: "Entry | CLI"
-    desc: Inline statements (L467-L468) inside main().
+    desc: Inline statements (L511-L512) inside main().
   train_sft:
-    loc: "train_sft_colab.py:L211-L260"
+    loc: "train_sft_colab.py:L212-L261"
     subsystem: subsystems/train_sft.yaml
     group: "Training | SFT Loop"
     desc: "Prompt-masked SFT loop: micro-batch 16 x grad-accum 4, fp16 AMP, global mask-count normalisation, best-val checkpointing."
     cells:
-      - "1 [L228-L235]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
-      - "2 [L236-L260]: Accumulate masked BCE gradients, clip, and step"
+      - "1 [L229-L236]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
+      - "2 [L237-L261]: Accumulate masked BCE gradients, clip, and step"
   main__step_5:
-    loc: "train_sft_colab.py:L470-L470"
+    loc: "train_sft_colab.py:L514-L514"
     group: "Entry | CLI"
-    desc: Inline statements (L470-L470) inside main().
+    desc: Inline statements (L514-L514) inside main().
   evaluate_pass_at_1:
-    loc: "train_sft_colab.py:L383-L423"
+    loc: "train_sft_colab.py:L421-L465"
     subsystem: subsystems/evaluate_pass_at_1.yaml
     group: "Evaluation | Pass@1"
     desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."

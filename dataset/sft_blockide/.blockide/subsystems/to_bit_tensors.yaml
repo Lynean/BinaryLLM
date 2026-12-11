@@ -1,8 +1,8 @@
 subsystem: to_bit_tensors
-loc: "train_sft_colab.py:L141-L145"
+loc: "train_sft_colab.py:L142-L146"
 desc: Converts byte rows + byte masks into 0/1 bit tensors and per-bit masks on DEVICE.
 blocks:
   to_bit_tensors__step_1:
-    loc: "train_sft_colab.py:L142-L144"
+    loc: "train_sft_colab.py:L143-L145"
     group: "Data | Sampling"
-    desc: Inline statements (L142-L144) inside to_bit_tensors().
+    desc: Inline statements (L143-L145) inside to_bit_tensors().

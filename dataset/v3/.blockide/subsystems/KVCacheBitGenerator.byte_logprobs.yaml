@@ -1,0 +1,53 @@
+subsystem: KVCacheBitGenerator.byte_logprobs
+loc: "bitllm_fast.py:L232-L254"
+desc: "Exact Byte Head: log P(byte) for all 256 next-byte values via a chunked prefix tree over the local decoder with local KV-Cache."
+blocks:
+  KVCacheBitGenerator.byte_logprobs__step_1:
+    loc: "bitllm_fast.py:L233-L234"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L233-L234) inside KVCacheBitGenerator.byte_logprobs().
+  KVCacheBitGenerator._local_prefix:
+    loc: "bitllm_fast.py:L211-L217"
+    subsystem: subsystems/KVCacheBitGenerator._local_prefix.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Embeds the local prefix [BOS=2] + bits already decided in the current patch and caches its local K/V."
+  lib_torch_arange:
+    loc: "torch:L174-L174"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  KVCacheBitGenerator.byte_logprobs__step_2:
+    loc: "bitllm_fast.py:L240-L241"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L240-L241) inside KVCacheBitGenerator.byte_logprobs().
+  KVCacheBitGenerator.byte_logprobs__step_3:
+    loc: "bitllm_fast.py:L243-L244"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L243-L244) inside KVCacheBitGenerator.byte_logprobs().
+  KVCacheBitGenerator._local_run:
+    loc: "bitllm_fast.py:L185-L206"
+    subsystem: subsystems/KVCacheBitGenerator._local_run.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Runs the local decoder layers on R rows of n new tokens, attending to per-row cached local K/V (no RoPE locally)."
+  KVCacheBitGenerator.byte_logprobs__step_4:
+    loc: "bitllm_fast.py:L248-L248"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L248-L248) inside KVCacheBitGenerator.byte_logprobs().
+  lib_torch_zeros:
+    loc: "torch:L250-L250"
+    desc: "zeros(*size, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_torch_where:
+    loc: "torch:L253-L253"
+    desc: "where(condition, input, other, *, out=None) -> Tensor"
+  lib_F_logsigmoid:
+    loc: "torch.nn.functional:L253-L253"
+    desc: "logsigmoid(input) -> Tensor"
+wires:
+  - "lib_torch_arange --(r → r)--> KVCacheBitGenerator.byte_logprobs__step_2"
+  - "lib_torch_arange --(shifts → shifts)--> KVCacheBitGenerator.byte_logprobs__step_3"
+  - "lib_torch_arange --(r → r)--> KVCacheBitGenerator.byte_logprobs__step_3"
+  - "KVCacheBitGenerator.byte_logprobs__step_1 --(dec → dec)--> KVCacheBitGenerator.byte_logprobs__step_3"
+  - "KVCacheBitGenerator.byte_logprobs__step_3 --(x → x)--> KVCacheBitGenerator._local_run"
+  - "KVCacheBitGenerator.byte_logprobs__step_2 --(past → past)--> KVCacheBitGenerator._local_run"
+  - "KVCacheBitGenerator._local_run --(past → past (feedback))--> KVCacheBitGenerator._local_run (feedback)"
+  - "KVCacheBitGenerator._local_run --(result → lg)--> KVCacheBitGenerator.byte_logprobs__step_4"
+  - "lib_torch_arange --(q → q)--> KVCacheBitGenerator.byte_logprobs__step_4"
+  - "lib_torch_where --(_chain_11 → x)--> lib_F_logsigmoid"

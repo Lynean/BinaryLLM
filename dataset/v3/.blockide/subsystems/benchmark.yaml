@@ -1,0 +1,45 @@
+subsystem: benchmark
+loc: "bitllm_fast.py:L401-L415"
+desc: Times old full-recompute generate_raw_bytes vs KV-Cache (bit mode) vs KV-Cache + Byte Head on the same prompt.
+blocks:
+  benchmark__step_1:
+    loc: "bitllm_fast.py:L402-L403"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L402-L403) inside benchmark().
+  KVCacheBitGenerator:
+    loc: "bitllm_fast.py:L105-L115"
+    subsystem: subsystems/KVCacheBitGenerator.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+    constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
+  benchmark__step_2:
+    loc: "bitllm_fast.py:L405-L408"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L405-L408) inside benchmark().
+  KVCacheBitGenerator.generate:
+    loc: "bitllm_fast.py:L305-L337"
+    subsystem: subsystems/KVCacheBitGenerator.generate.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Generates bytes with KV-Cache + Byte Head (or cached bitwise sampling), patch-aligned sliding window and optional stop byte."
+    cells:
+      - "1 [L307-L314]: Choose a patch-aligned initial window so the first sampled bit sees <= max_ctx_bytes of context"
+      - "2 [L315-L337]: Sample byte by byte; push each completed patch through the cached global stack"
+  benchmark__step_3:
+    loc: "bitllm_fast.py:L412-L412"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L412-L412) inside benchmark().
+  benchmark__step_4:
+    loc: "bitllm_fast.py:L414-L414"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L414-L414) inside benchmark().
+wires:
+  - "benchmark__step_1 --(prompt → prompt)--> benchmark__step_2"
+  - "benchmark__step_1 --(mod → mod)--> benchmark__step_2"
+  - "KVCacheBitGenerator --(KVCacheBitGenerator → self)--> KVCacheBitGenerator.generate"
+  - "benchmark__step_1 --(prompt → prompt)--> KVCacheBitGenerator.generate"
+  - "benchmark__step_2 --(t0 → t0)--> benchmark__step_3"
+global_state:
+  timings:
+    writes:
+      - "benchmark__step_3: write timings"
+      - "benchmark__step_4: write timings"

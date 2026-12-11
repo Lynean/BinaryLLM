@@ -1,0 +1,14 @@
+subsystem: sample_byte
+loc: "bitllm_fast.py:L82-L96"
+desc: "Turns 256 byte log-probabilities into one sampled byte (greedy when temperature <= 0, optional top-k / top-p)."
+blocks:
+  sample_byte__step_1:
+    loc: "bitllm_fast.py:L88-L89"
+    group: "Fast Inference | Byte Head"
+    desc: Inline statements (L88-L89) inside sample_byte().
+  sample_byte__step_2:
+    loc: "bitllm_fast.py:L91-L94"
+    group: "Fast Inference | Byte Head"
+    desc: Inline statements (L91-L94) inside sample_byte().
+wires:
+  - "sample_byte__step_1 --(logits → logits)--> sample_byte__step_2"

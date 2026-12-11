@@ -1,0 +1,8 @@
+subsystem: rope_tables
+loc: "bitllm_fast.py:L50-L54"
+desc: "Precomputes RoPE cos/sin tables of shape (max_len, d_head // 2) with the exact formula used in training."
+blocks:
+  rope_tables__step_1:
+    loc: "bitllm_fast.py:L51-L53"
+    group: "Fast Inference | RoPE"
+    desc: Inline statements (L51-L53) inside rope_tables().

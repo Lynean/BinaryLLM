@@ -1,21 +1,21 @@
 subsystem: import_bitllm_class
-loc: "train_sft_colab.py:L50-L59"
+loc: "train_sft_colab.py:L51-L60"
 desc: "Imports the BitLLM class from train_colab_v3.py found next to this script, in its parent, or in dataset/v3."
 constants: [HERE=Path(__file__).resolve().parent]
 blocks:
   import_bitllm_class__step_1:
-    loc: "train_sft_colab.py:L51-L52"
+    loc: "train_sft_colab.py:L52-L53"
     group: "Setup | Model Loading"
-    desc: Inline statements (L51-L52) inside import_bitllm_class().
+    desc: Inline statements (L52-L53) inside import_bitllm_class().
     constants: [HERE=Path(__file__).resolve().parent]
   import_bitllm_class__step_2:
-    loc: "train_sft_colab.py:L54-L54"
+    loc: "train_sft_colab.py:L55-L55"
     group: "Setup | Model Loading"
-    desc: Inline statements (L54-L54) inside import_bitllm_class().
+    desc: Inline statements (L55-L55) inside import_bitllm_class().
   import_bitllm_class__step_3:
-    loc: "train_sft_colab.py:L55-L57"
+    loc: "train_sft_colab.py:L56-L58"
     group: "Setup | Model Loading"
-    desc: Inline statements (L55-L57) inside import_bitllm_class().
+    desc: Inline statements (L56-L58) inside import_bitllm_class().
 wires:
   - "import_bitllm_class__step_1 --(path → path)--> import_bitllm_class__step_3"
 enable_gates:

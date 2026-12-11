@@ -1,12 +1,12 @@
 subsystem: generate_domain_text
-loc: "train_colab_v3.py:L323-L326"
+loc: "train_colab_v3.py:L338-L341"
 desc: "Steers RoPE BitLLM with a domain byte header and UTF-8 prompt to generate text, code, or ABC music."
 blocks:
   generate_raw_bytes:
-    loc: "train_colab_v3.py:L295-L311"
+    loc: "train_colab_v3.py:L297-L326"
     subsystem: subsystems/generate_raw_bytes.yaml
     group: "Inference | Omni-Modal Generation"
     desc: Autoregressively generates raw bytes bit-by-bit with safe sliding context window capped to trained block_bytes.
     cells:
-      - "1 [L296-L301]: Unpack prompt bytes into bit sequence tensor"
-      - "2 [L302-L311]: Autoregressively pad to patch boundary and sample one bit per step"
+      - "1 [L307-L312]: Unpack prompt bytes into bit sequence tensor"
+      - "2 [L313-L326]: Autoregressively pad to patch boundary and sample one bit per step"

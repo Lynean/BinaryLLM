@@ -1,0 +1,17 @@
+subsystem: KVCacheBitGenerator._local_prefix
+loc: "bitllm_fast.py:L211-L217"
+desc: "Embeds the local prefix [BOS=2] + bits already decided in the current patch and caches its local K/V."
+blocks:
+  lib_torch_tensor:
+    loc: "torch:L213-L213"
+    desc: "tensor(data, *, dtype=None, device=None, requires_grad=False, pin_memory=False) -> Tensor"
+  lib_torch_arange:
+    loc: "torch:L174-L174"
+    desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  KVCacheBitGenerator._local_run:
+    loc: "bitllm_fast.py:L185-L206"
+    subsystem: subsystems/KVCacheBitGenerator._local_run.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Runs the local decoder layers on R rows of n new tokens, attending to per-row cached local K/V (no RoPE locally)."
+wires:
+  - "lib_torch_arange --(x → x)--> KVCacheBitGenerator._local_run"

@@ -1,0 +1,10 @@
+subsystem: import_v3_module
+loc: "bitllm_fast.py:L344-L350"
+desc: Imports BitLLM (and the reference slow generator) from train_colab_v3.py next to this file.
+constants: [HERE=Path(__file__).resolve().parent]
+blocks:
+  import_v3_module__step_1:
+    loc: "bitllm_fast.py:L345-L349"
+    group: "Fast Inference | Setup"
+    desc: Inline statements (L345-L349) inside import_v3_module().
+    constants: [HERE=Path(__file__).resolve().parent]

@@ -1,0 +1,42 @@
+subsystem: KVCacheBitGenerator._local_run
+loc: "bitllm_fast.py:L185-L206"
+desc: "Runs the local decoder layers on R rows of n new tokens, attending to per-row cached local K/V (no RoPE locally)."
+blocks:
+  KVCacheBitGenerator._local_run__step_1:
+    loc: "bitllm_fast.py:L186-L187"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L186-L187) inside KVCacheBitGenerator._local_run().
+  KVCacheBitGenerator._local_run__step_2:
+    loc: "bitllm_fast.py:L191-L192"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L191-L192) inside KVCacheBitGenerator._local_run().
+  lib_torch_cat:
+    loc: "torch:L136-L136"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  KVCacheBitGenerator._local_run__step_3:
+    loc: "bitllm_fast.py:L196-L196"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L196-L196) inside KVCacheBitGenerator._local_run().
+  lib_torch_ones:
+    loc: "torch:L199-L199"
+    desc: "ones(*size, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
+  lib_F_scaled_dot_product_attention:
+    loc: "torch.nn.functional:L139-L139"
+    desc: "scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0,     is_causal=False, scale=None, enable_gqa=False) -> Tensor:"
+  KVCacheBitGenerator._local_run__step_4:
+    loc: "bitllm_fast.py:L203-L204"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L203-L204) inside KVCacheBitGenerator._local_run().
+wires:
+  - "KVCacheBitGenerator._local_run__step_4 --(x → x (next tick))--> KVCacheBitGenerator._local_run__step_2 (feedback)"
+  - "KVCacheBitGenerator._local_run__step_4 --(x → R (next tick))--> KVCacheBitGenerator._local_run__step_2 (feedback)"
+  - "KVCacheBitGenerator._local_run__step_4 --(x → n (next tick))--> KVCacheBitGenerator._local_run__step_2 (feedback)"
+  - "KVCacheBitGenerator._local_run__step_1 --(new_past → new_past)--> KVCacheBitGenerator._local_run__step_3"
+  - "lib_torch_cat --(k → k)--> KVCacheBitGenerator._local_run__step_3"
+  - "lib_torch_cat --(v → v)--> KVCacheBitGenerator._local_run__step_3"
+  - "KVCacheBitGenerator._local_run__step_4 --(x → x (next tick))--> lib_torch_ones (feedback)"
+  - "KVCacheBitGenerator._local_run__step_4 --(x → device (next tick))--> lib_torch_ones (feedback)"
+  - "lib_torch_cat --(k → arg1)--> lib_F_scaled_dot_product_attention"
+  - "lib_torch_cat --(v → arg2)--> lib_F_scaled_dot_product_attention"
+  - "lib_torch_ones --(mask → attn_mask)--> lib_F_scaled_dot_product_attention"
+  - "KVCacheBitGenerator._local_run__step_4 --(x → R (feedback))--> KVCacheBitGenerator._local_run__step_4 (feedback)"

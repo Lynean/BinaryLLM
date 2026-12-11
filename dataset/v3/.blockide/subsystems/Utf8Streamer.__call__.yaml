@@ -1,0 +1,9 @@
+subsystem: Utf8Streamer.__call__
+loc: "bitllm_fast.py:L428-L431"
+desc: Decodes one byte and prints any completed characters immediately.
+constants: [EOF_BYTE=255]
+blocks:
+  Utf8Streamer.__call____step_1:
+    loc: "bitllm_fast.py:L430-L431"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L430-L431) inside Utf8Streamer.__call__().

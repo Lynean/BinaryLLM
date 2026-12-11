@@ -1,0 +1,17 @@
+subsystem: KVCacheBitGenerator._encode
+loc: "bitllm_fast.py:L149-L157"
+desc: "Encodes complete patches (bit_emb -> strided patch conv -> causal conv using the 2-patch history -> LayerNorm)."
+blocks:
+  lib_F_gelu:
+    loc: "torch.nn.functional:L151-L151"
+    desc: "gelu(input, approximate = 'none') -> Tensor"
+  lib_torch_cat:
+    loc: "torch:L136-L136"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  KVCacheBitGenerator._encode__step_1:
+    loc: "bitllm_fast.py:L154-L156"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L154-L156) inside KVCacheBitGenerator._encode().
+wires:
+  - "lib_F_gelu --(pre → pre)--> KVCacheBitGenerator._encode__step_1"
+  - "lib_torch_cat --(full → full)--> KVCacheBitGenerator._encode__step_1"

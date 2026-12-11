@@ -1,17 +1,23 @@
 subsystem: generate_raw_bytes
-loc: "train_colab_v3.py:L295-L311"
+loc: "train_colab_v3.py:L297-L326"
 desc: Autoregressively generates raw bytes bit-by-bit with safe sliding context window capped to trained block_bytes.
 cells:
-  - "1 [L296-L301]: Unpack prompt bytes into bit sequence tensor"
-  - "2 [L302-L311]: Autoregressively pad to patch boundary and sample one bit per step"
+  - "1 [L307-L312]: Unpack prompt bytes into bit sequence tensor"
+  - "2 [L313-L326]: Autoregressively pad to patch boundary and sample one bit per step"
 blocks:
+  KVCacheBitGenerator:
+    loc: "bitllm_fast.py:L105-L115"
+    subsystem: subsystems/KVCacheBitGenerator.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+    constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
   generate_raw_bytes__step_1:
-    loc: "train_colab_v3.py:L297-L301"
+    loc: "train_colab_v3.py:L308-L312"
     group: "Inference | Omni-Modal Generation"
-    desc: Inline statements (L297-L301) inside generate_raw_bytes().
+    desc: Inline statements (L308-L312) inside generate_raw_bytes().
   generate_raw_bytes__step_2:
-    loc: "train_colab_v3.py:L304-L309"
+    loc: "train_colab_v3.py:L320-L324"
     group: "Inference | Omni-Modal Generation"
-    desc: Inline statements (L304-L309) inside generate_raw_bytes().
+    desc: Inline statements (L320-L324) inside generate_raw_bytes().
 wires:
-  - "generate_raw_bytes__step_1 --(max_ctx_bits → max_ctx_bits)--> generate_raw_bytes__step_2"
+  - "generate_raw_bytes__step_1 --(seq → ctx)--> generate_raw_bytes__step_2"

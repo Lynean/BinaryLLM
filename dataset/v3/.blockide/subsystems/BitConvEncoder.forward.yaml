@@ -9,7 +9,7 @@ blocks:
     loc: "torch.nn:L91-L91"
     desc: Applies a 1D convolution over an input signal composed of several input planes.
   lib_F_gelu:
-    loc: "torch.nn.functional:L91-L91"
+    loc: "torch.nn.functional:L151-L151"
     desc: "gelu(input, approximate = 'none') -> Tensor"
   CausalConv1d.forward:
     loc: "train_colab_v3.py:L70-L72"

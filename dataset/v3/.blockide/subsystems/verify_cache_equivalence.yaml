@@ -1,0 +1,34 @@
+subsystem: verify_cache_equivalence
+loc: "bitllm_fast.py:L379-L392"
+desc: Checks that cached incremental logits equal full-forward logits bit-for-bit positions (max abs diff).
+blocks:
+  KVCacheBitGenerator:
+    loc: "bitllm_fast.py:L105-L115"
+    subsystem: subsystems/KVCacheBitGenerator.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+    constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
+  verify_cache_equivalence__step_1:
+    loc: "bitllm_fast.py:L382-L385"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L382-L385) inside verify_cache_equivalence().
+  verify_cache_equivalence__step_2:
+    loc: "bitllm_fast.py:L387-L389"
+    group: "Fast Inference | Verification"
+    desc: Inline statements (L387-L389) inside verify_cache_equivalence().
+  KVCacheBitGenerator.push_patches:
+    loc: "bitllm_fast.py:L161-L166"
+    subsystem: subsystems/KVCacheBitGenerator.push_patches.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Feeds complete patches (given as bytes) through encoder + global stack and refreshes the local conditioning.
+wires:
+  - "verify_cache_equivalence__step_1 --(bits → bits)--> verify_cache_equivalence__step_2"
+  - "verify_cache_equivalence__step_1 --(got → got)--> verify_cache_equivalence__step_2"
+global_state:
+  gen:
+    writes:
+      - "KVCacheBitGenerator.push_patches: write gen"
+    reads:
+      - "verify_cache_equivalence__step_1: read gen"
+      - "verify_cache_equivalence__step_2: read gen"
+      - "KVCacheBitGenerator.push_patches: read gen"

@@ -1,9 +1,9 @@
 subsystem: __main__
-loc: "train_sft_colab.py:L475-L476"
+loc: "train_sft_colab.py:L519-L520"
 desc: "Top-level script entry point (if __name__ == '__main__')."
 blocks:
   main:
-    loc: "train_sft_colab.py:L430-L472"
+    loc: "train_sft_colab.py:L472-L516"
     subsystem: subsystems/main.yaml
     group: "Entry | CLI"
     desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."

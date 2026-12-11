@@ -1,0 +1,98 @@
+subsystem: main
+loc: "bitllm_fast.py:L438-L495"
+desc: Interactive CPU chat / code / music / image demo and verification CLI for the fast generator.
+constants: [HERE=Path(__file__).resolve().parent, EOF_BYTE=255]
+blocks:
+  main__step_1:
+    loc: "bitllm_fast.py:L439-L449"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L439-L449) inside main().
+    constants: [HERE=Path(__file__).resolve().parent]
+  load_bitllm:
+    loc: "bitllm_fast.py:L359-L369"
+    subsystem: subsystems/load_bitllm.yaml
+    group: "Fast Inference | Setup"
+    desc: Builds BitLLM v3 on CPU/GPU and loads a checkpoint (random init allowed for smoke tests).
+  KVCacheBitGenerator:
+    loc: "bitllm_fast.py:L105-L115"
+    subsystem: subsystems/KVCacheBitGenerator.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Wraps a trained BitLLM (weights are shared, nothing is copied) and precomputes RoPE tables."
+    constants: ["BYTE_BITS=torch.tensor([[b >> 7 - i & 1 for i in range(8)] for b in range(256)]..."]
+  Utf8Streamer:
+    loc: "bitllm_fast.py:L423-L424"
+    group: "Fast Inference | CLI"
+    desc: Creates an incremental UTF-8 decoder that replaces invalid bytes.
+  main__step_2:
+    loc: "bitllm_fast.py:L455-L457"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L455-L457) inside main().
+  main__step_3:
+    loc: "bitllm_fast.py:L462-L463"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L462-L463) inside main().
+  KVCacheBitGenerator.generate:
+    loc: "bitllm_fast.py:L305-L337"
+    subsystem: subsystems/KVCacheBitGenerator.generate.yaml
+    group: "Fast Inference | KV-Cache Generator"
+    desc: "Generates bytes with KV-Cache + Byte Head (or cached bitwise sampling), patch-aligned sliding window and optional stop byte."
+    cells:
+      - "1 [L307-L314]: Choose a patch-aligned initial window so the first sampled bit sees <= max_ctx_bytes of context"
+      - "2 [L315-L337]: Sample byte by byte; push each completed patch through the cached global stack"
+  main__step_4:
+    loc: "bitllm_fast.py:L467-L469"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L467-L469) inside main().
+  main__step_5:
+    loc: "bitllm_fast.py:L471-L472"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L471-L472) inside main().
+  main__step_6:
+    loc: "bitllm_fast.py:L477-L478"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L477-L478) inside main().
+  main__step_7:
+    loc: "bitllm_fast.py:L480-L481"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L480-L481) inside main().
+    constants: [EOF_BYTE=255]
+  main__step_8:
+    loc: "bitllm_fast.py:L491-L492"
+    group: "Fast Inference | CLI"
+    desc: Inline statements (L491-L492) inside main().
+wires:
+  - "main__step_1 --(args.ckpt → ckpt)--> load_bitllm"
+  - "main__step_1 --(args.device → device)--> load_bitllm"
+  - "load_bitllm --(model → model)--> KVCacheBitGenerator"
+  - "load_bitllm --(model → model)--> main__step_2"
+  - "KVCacheBitGenerator --(KVCacheBitGenerator → self)--> KVCacheBitGenerator.generate"
+  - "main__step_3 --(prefix → prompt)--> KVCacheBitGenerator.generate"
+  - "main__step_1 --(args.mode → mode)--> KVCacheBitGenerator.generate"
+  - "KVCacheBitGenerator.generate --(generated → out)--> main__step_4"
+  - "main__step_3 --(prefix → prefix)--> main__step_4"
+  - "main__step_1 --(args → args)--> main__step_4"
+  - "main__step_3 --(t0 → t0)--> main__step_4"
+  - "main__step_1 --(args → args)--> main__step_5"
+  - "main__step_5 --(prompt → prompt)--> KVCacheBitGenerator.generate"
+  - "main__step_1 --(args.max_bytes → n_new_bytes)--> KVCacheBitGenerator.generate"
+  - "main__step_1 --(args.temperature → temperature)--> KVCacheBitGenerator.generate"
+  - "main__step_1 --(args.top_p → top_p)--> KVCacheBitGenerator.generate"
+  - "Utf8Streamer --(Utf8Streamer → on_byte)--> KVCacheBitGenerator.generate"
+  - "main__step_1 --(args → args)--> main__step_6"
+  - "main__step_6 --(prompt → prompt)--> KVCacheBitGenerator.generate"
+  - "KVCacheBitGenerator.generate --(generated → out)--> main__step_7"
+  - "main__step_6 --(prompt → prompt)--> main__step_7"
+  - "main__step_6 --(t0 → t0)--> main__step_7"
+  - "main__step_8 --(prompt → prompt)--> KVCacheBitGenerator.generate"
+enable_gates:
+  - "main__step_2 <- if args.task == 'check' (from main__step_1)"
+  - "main__step_3 <- if args.task == 'image' (from main__step_1)"
+  - "KVCacheBitGenerator.generate <- if args.task == 'image' (from main__step_1)"
+  - "main__step_4 <- if args.task == 'image' (from main__step_1)"
+  - "main__step_5 <- if args.task == 'music' (from main__step_1)"
+  - "KVCacheBitGenerator.generate <- if args.task == 'music' (from main__step_1)"
+  - "main__step_6 <- if args.task == 'code' (from main__step_1)"
+  - "KVCacheBitGenerator.generate <- if args.task == 'code' (from main__step_1)"
+  - "main__step_7 <- if args.task == 'code' (from main__step_1)"
+  - main__step_8 <- else (from main__step_1)
+  - KVCacheBitGenerator.generate <- else (from main__step_1)

@@ -1,8 +1,8 @@
 subsystem: lr_factor
-loc: "train_sft_colab.py:L194-L200"
+loc: "train_sft_colab.py:L195-L201"
 desc: "Linear warm-up then cosine decay to min_ratio of the base LR, as a LambdaLR multiplier."
 blocks:
   lr_factor__step_1:
-    loc: "train_sft_colab.py:L198-L199"
+    loc: "train_sft_colab.py:L199-L200"
     group: "Training | Schedule"
-    desc: Inline statements (L198-L199) inside lr_factor().
+    desc: Inline statements (L199-L200) inside lr_factor().

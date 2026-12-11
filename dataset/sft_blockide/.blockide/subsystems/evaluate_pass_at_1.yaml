@@ -1,46 +1,60 @@
 subsystem: evaluate_pass_at_1
-loc: "train_sft_colab.py:L383-L423"
+loc: "train_sft_colab.py:L421-L465"
 desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
 constants: [BLOCK_BYTES=512]
 blocks:
   evaluate_pass_at_1__step_1:
-    loc: "train_sft_colab.py:L385-L391"
+    loc: "train_sft_colab.py:L423-L429"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L385-L391) inside evaluate_pass_at_1().
+    desc: Inline statements (L423-L429) inside evaluate_pass_at_1().
+  import_fast_generator:
+    loc: "train_sft_colab.py:L317-L327"
+    subsystem: subsystems/import_fast_generator.yaml
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
+    constants: [HERE=Path(__file__).resolve().parent]
   evaluate_pass_at_1__step_2:
-    loc: "train_sft_colab.py:L394-L395"
+    loc: "train_sft_colab.py:L434-L435"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L394-L395) inside evaluate_pass_at_1().
+    desc: Inline statements (L434-L435) inside evaluate_pass_at_1().
     constants: [BLOCK_BYTES=512]
+  generate_bodies_fast:
+    loc: "train_sft_colab.py:L339-L347"
+    subsystem: subsystems/generate_bodies_fast.yaml
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
+    constants: [EOF_BYTE=255, BLOCK_BYTES=512]
   evaluate_pass_at_1__step_3:
-    loc: "train_sft_colab.py:L399-L400"
+    loc: "train_sft_colab.py:L441-L442"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L399-L400) inside evaluate_pass_at_1().
+    desc: Inline statements (L441-L442) inside evaluate_pass_at_1().
   evaluate_pass_at_1__step_4:
-    loc: "train_sft_colab.py:L403-L404"
+    loc: "train_sft_colab.py:L445-L446"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L403-L404) inside evaluate_pass_at_1().
+    desc: Inline statements (L445-L446) inside evaluate_pass_at_1().
   evaluate_pass_at_1__step_5:
-    loc: "train_sft_colab.py:L406-L406"
+    loc: "train_sft_colab.py:L448-L448"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L406-L406) inside evaluate_pass_at_1().
+    desc: Inline statements (L448-L448) inside evaluate_pass_at_1().
   score_bodies:
-    loc: "train_sft_colab.py:L334-L373"
+    loc: "train_sft_colab.py:L372-L411"
     subsystem: subsystems/score_bodies.yaml
     group: "Evaluation | Pass@1"
     desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
     constants: [HERE=Path(__file__).resolve().parent]
   evaluate_pass_at_1__step_6:
-    loc: "train_sft_colab.py:L408-L414"
+    loc: "train_sft_colab.py:L450-L456"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L408-L414) inside evaluate_pass_at_1().
+    desc: Inline statements (L450-L456) inside evaluate_pass_at_1().
   evaluate_pass_at_1__step_7:
-    loc: "train_sft_colab.py:L417-L418"
+    loc: "train_sft_colab.py:L459-L460"
     group: "Evaluation | Pass@1"
-    desc: Inline statements (L417-L418) inside evaluate_pass_at_1().
+    desc: Inline statements (L459-L460) inside evaluate_pass_at_1().
 wires:
   - "evaluate_pass_at_1__step_1 --(prompts → prompts)--> evaluate_pass_at_1__step_2"
   - "evaluate_pass_at_1__step_1 --(order → idx)--> evaluate_pass_at_1__step_2"
+  - "import_fast_generator --(gen_cls → gen_cls)--> generate_bodies_fast"
+  - "evaluate_pass_at_1__step_2 --(batch_prompts → prompts)--> generate_bodies_fast"
   - "evaluate_pass_at_1__step_1 --(recs → eval_recs)--> score_bodies"
   - "evaluate_pass_at_1__step_3 --(bodies → bodies)--> score_bodies"
   - "evaluate_pass_at_1__step_1 --(recs → recs)--> evaluate_pass_at_1__step_6"

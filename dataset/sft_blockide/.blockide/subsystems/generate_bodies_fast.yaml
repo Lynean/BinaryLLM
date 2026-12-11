@@ -1,0 +1,16 @@
+subsystem: generate_bodies_fast
+loc: "train_sft_colab.py:L339-L347"
+desc: Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
+constants: [EOF_BYTE=255, BLOCK_BYTES=512]
+blocks:
+  generate_bodies_fast__step_1:
+    loc: "train_sft_colab.py:L340-L341"
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Inline statements (L340-L341) inside generate_bodies_fast().
+  generate_bodies_fast__step_2:
+    loc: "train_sft_colab.py:L343-L346"
+    group: "Inference | Fast KV-Cache Generation"
+    desc: Inline statements (L343-L346) inside generate_bodies_fast().
+    constants: [EOF_BYTE=255, BLOCK_BYTES=512]
+wires:
+  - "generate_bodies_fast__step_1 --(gen → gen)--> generate_bodies_fast__step_2"

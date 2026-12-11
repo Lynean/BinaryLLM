@@ -1,41 +1,41 @@
 subsystem: generate_bodies
-loc: "train_sft_colab.py:L273-L309"
+loc: "train_sft_colab.py:L274-L310"
 desc: Batched greedy/temperature bit-by-bit decoding of function bodies from padded prompts until 0xFF or the 512 B window ends.
 constants: [EOF_BYTE=255, BLOCK_BYTES=512]
 blocks:
   generate_bodies__step_1:
-    loc: "train_sft_colab.py:L274-L278"
+    loc: "train_sft_colab.py:L275-L279"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L274-L278) inside generate_bodies().
+    desc: Inline statements (L275-L279) inside generate_bodies().
     constants: [BLOCK_BYTES=512]
   generate_bodies__step_2:
-    loc: "train_sft_colab.py:L280-L282"
+    loc: "train_sft_colab.py:L281-L283"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L280-L282) inside generate_bodies().
+    desc: Inline statements (L281-L283) inside generate_bodies().
   generate_bodies__step_3:
-    loc: "train_sft_colab.py:L283-L285"
+    loc: "train_sft_colab.py:L284-L286"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L283-L285) inside generate_bodies().
+    desc: Inline statements (L284-L286) inside generate_bodies().
   generate_bodies__step_4:
-    loc: "train_sft_colab.py:L290-L296"
+    loc: "train_sft_colab.py:L291-L297"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L290-L296) inside generate_bodies().
+    desc: Inline statements (L291-L297) inside generate_bodies().
   generate_bodies__step_5:
-    loc: "train_sft_colab.py:L300-L301"
+    loc: "train_sft_colab.py:L301-L302"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L300-L301) inside generate_bodies().
+    desc: Inline statements (L301-L302) inside generate_bodies().
   generate_bodies__step_6:
-    loc: "train_sft_colab.py:L302-L302"
+    loc: "train_sft_colab.py:L303-L303"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L302-L302) inside generate_bodies().
+    desc: Inline statements (L303-L303) inside generate_bodies().
   generate_bodies__step_7:
-    loc: "train_sft_colab.py:L303-L304"
+    loc: "train_sft_colab.py:L304-L305"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L303-L304) inside generate_bodies().
+    desc: Inline statements (L304-L305) inside generate_bodies().
   generate_bodies__step_8:
-    loc: "train_sft_colab.py:L306-L308"
+    loc: "train_sft_colab.py:L307-L309"
     group: "Inference | Batched Generation"
-    desc: Inline statements (L306-L308) inside generate_bodies().
+    desc: Inline statements (L307-L309) inside generate_bodies().
     constants: [EOF_BYTE=255]
 wires:
   - "generate_bodies__step_1 --(B → B)--> generate_bodies__step_3"

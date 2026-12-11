@@ -1,17 +1,17 @@
 subsystem: __main__
-loc: "train_colab_v3.py:L415-L416"
+loc: "train_colab_v3.py:L430-L431"
 desc: "Top-level script entry point (if __name__ == '__main__')."
 blocks:
   train:
-    loc: "train_colab_v3.py:L355-L412"
+    loc: "train_colab_v3.py:L370-L427"
     subsystem: subsystems/train.yaml
     desc: "Trains the ~27M-param RoPE Omni-Modal BitLLM v3 with Domain-Balanced Sampling (25% Text, 30% Code, 25% RGB, 20% Music) and runs 4-domain rollout previews."
     constants: ["CKPT_PATH='bitllm_omni_v3_rope.pt'", RESUME=False, USE_CIFAR10=True, CIFAR_COUNT=20000]
     cells:
-      - "1 [L356-L365]: Load 4 domain shards + optional CIFAR-10 RGB images and initialize RoPE BitLLM"
-      - "2 [L367-L371]: Setup AdamW optimizer, cosine LR schedule, and AMP GradScaler"
-      - "3 [L373-L399]: Run domain-balanced mixed-precision training loop with periodic validation"
-      - "4 [L401-L412]: Save final checkpoint and run 4-domain rollout previews (Chat, Code, Music, RGB Image)"
+      - "1 [L371-L380]: Load 4 domain shards + optional CIFAR-10 RGB images and initialize RoPE BitLLM"
+      - "2 [L382-L386]: Setup AdamW optimizer, cosine LR schedule, and AMP GradScaler"
+      - "3 [L388-L414]: Run domain-balanced mixed-precision training loop with periodic validation"
+      - "4 [L416-L427]: Save final checkpoint and run 4-domain rollout previews (Chat, Code, Music, RGB Image)"
 global_state:
   DEVICE:
     writes:

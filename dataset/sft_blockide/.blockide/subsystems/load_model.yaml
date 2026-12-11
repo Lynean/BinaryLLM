@@ -1,21 +1,21 @@
 subsystem: load_model
-loc: "train_sft_colab.py:L68-L79"
+loc: "train_sft_colab.py:L69-L80"
 desc: Builds BitLLM with the pre-training hyper-parameters and loads a state_dict checkpoint (strips torch.compile prefixes).
 constants: ["MODEL_KW=dict(patch_size=16, d_global=512, d_local=192, n_global_layers=8, n_l..."]
 blocks:
   import_bitllm_class:
-    loc: "train_sft_colab.py:L50-L59"
+    loc: "train_sft_colab.py:L51-L60"
     subsystem: subsystems/import_bitllm_class.yaml
     group: "Setup | Model Loading"
     desc: "Imports the BitLLM class from train_colab_v3.py found next to this script, in its parent, or in dataset/v3."
     constants: [HERE=Path(__file__).resolve().parent]
   load_model__step_1:
-    loc: "train_sft_colab.py:L71-L74"
+    loc: "train_sft_colab.py:L72-L75"
     group: "Setup | Model Loading"
-    desc: Inline statements (L71-L74) inside load_model().
+    desc: Inline statements (L72-L75) inside load_model().
   load_model__step_2:
-    loc: "train_sft_colab.py:L78-L78"
+    loc: "train_sft_colab.py:L79-L79"
     group: "Setup | Model Loading"
-    desc: Inline statements (L78-L78) inside load_model().
+    desc: Inline statements (L79-L79) inside load_model().
 wires:
   - "import_bitllm_class --(bitllm_cls → model)--> load_model__step_1"

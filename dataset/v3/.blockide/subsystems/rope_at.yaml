@@ -1,0 +1,8 @@
+subsystem: rope_at
+loc: "bitllm_fast.py:L65-L70"
+desc: "Rotates a (B, H, n, d_head) query/key tensor whose tokens sit at absolute positions [start, start + n)."
+blocks:
+  rope_at__step_1:
+    loc: "bitllm_fast.py:L66-L69"
+    group: "Fast Inference | RoPE"
+    desc: Inline statements (L66-L69) inside rope_at().

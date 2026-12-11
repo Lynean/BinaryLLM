@@ -9,13 +9,13 @@ blocks:
     loc: "torch:L182-L182"
     desc: "full(size, fill_value, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
   lib_torch_cat:
-    loc: "torch:L183-L183"
+    loc: "torch:L136-L136"
     desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
   lib_LocalBitDecoder_bit_emb:
     loc: "torch.nn:L183-L183"
     desc: A simple lookup table that stores embeddings of a fixed dictionary and size.
   lib_torch_arange:
-    loc: "torch:L184-L184"
+    loc: "torch:L174-L174"
     desc: "arange(start=0, end, step=1, *, out=None, dtype=None, layout=torch.strided, device=None, requires_grad=False) -> Tensor"
   lib_LocalBitDecoder_bit_pos:
     loc: "torch.nn:L184-L184"

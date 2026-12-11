@@ -1,0 +1,41 @@
+subsystem: KVCacheBitGenerator._global_forward
+loc: "bitllm_fast.py:L128-L144"
+desc: "Runs the 8 global layers on n new patch tokens, appending their RoPE-rotated K/V to the cache."
+blocks:
+  KVCacheBitGenerator._global_forward__step_1:
+    loc: "bitllm_fast.py:L132-L133"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L132-L133) inside KVCacheBitGenerator._global_forward().
+  rope_at:
+    loc: "bitllm_fast.py:L65-L70"
+    subsystem: subsystems/rope_at.yaml
+    group: "Fast Inference | RoPE"
+    desc: "Rotates a (B, H, n, d_head) query/key tensor whose tokens sit at absolute positions [start, start + n)."
+  lib_torch_cat:
+    loc: "torch:L136-L136"
+    desc: "cat(tensors, dim=0, *, out=None) -> Tensor"
+  KVCacheBitGenerator._global_forward__step_2:
+    loc: "bitllm_fast.py:L138-L138"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L138-L138) inside KVCacheBitGenerator._global_forward().
+  lib_F_scaled_dot_product_attention:
+    loc: "torch.nn.functional:L139-L139"
+    desc: "scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0,     is_causal=False, scale=None, enable_gqa=False) -> Tensor:"
+  KVCacheBitGenerator._global_forward__step_3:
+    loc: "bitllm_fast.py:L140-L141"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L140-L141) inside KVCacheBitGenerator._global_forward().
+  KVCacheBitGenerator._global_forward__step_4:
+    loc: "bitllm_fast.py:L142-L143"
+    group: "Fast Inference | KV-Cache Generator"
+    desc: Inline statements (L142-L143) inside KVCacheBitGenerator._global_forward().
+wires:
+  - "KVCacheBitGenerator._global_forward__step_3 --(x → x (next tick))--> KVCacheBitGenerator._global_forward__step_1 (feedback)"
+  - "rope_at --(rotated → x (feedback))--> rope_at (feedback)"
+  - "lib_torch_cat --(k → k)--> KVCacheBitGenerator._global_forward__step_2"
+  - "lib_torch_cat --(v → v)--> KVCacheBitGenerator._global_forward__step_2"
+  - "rope_at --(rotated → x)--> lib_F_scaled_dot_product_attention"
+  - "lib_torch_cat --(k → arg1)--> lib_F_scaled_dot_product_attention"
+  - "lib_torch_cat --(v → arg2)--> lib_F_scaled_dot_product_attention"
+  - "lib_F_scaled_dot_product_attention --(out → out)--> KVCacheBitGenerator._global_forward__step_3"
+  - "KVCacheBitGenerator._global_forward__step_3 --(x → x)--> KVCacheBitGenerator._global_forward__step_4"
