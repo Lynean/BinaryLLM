@@ -1,0 +1,147 @@
+project: sft_blockide
+entry: __main__
+nav: "Read subsystems/<name>.yaml to drill down, then read only the exact file:Lstart-Lend range."
+subsystems:
+  load_code_alpaca:
+    loc: "build_sft_dataset.py:L90-L97"
+    desc: Loads Code Alpaca records whose output contains a Python def.
+    file: subsystems/load_code_alpaca.yaml
+  load_python_codes_25k:
+    loc: "build_sft_dataset.py:L105-L118"
+    desc: Loads python-codes-25k records whose output contains a Python def (fences stripped later).
+    file: subsystems/load_python_codes_25k.yaml
+  extract_code:
+    loc: "build_sft_dataset.py:L128-L131"
+    desc: Strips markdown fences and returns the first Python code block (or the raw text if unfenced).
+    file: subsystems/extract_code.yaml
+  clean_instruction:
+    loc: "build_sft_dataset.py:L142-L151"
+    desc: "Turns a raw instruction into a one-line imperative @desc summary."
+    file: subsystems/clean_instruction.yaml
+  local_bindings:
+    loc: "build_sft_dataset.py:L159-L170"
+    desc: "Collects every name a function binds locally (params, assignments, loop/comprehension vars, imports, nested defs)."
+    file: subsystems/local_bindings.yaml
+  side_effect_reason:
+    loc: "build_sft_dataset.py:L178-L202"
+    desc: "Statically rejects functions with side effects, unsafe imports, generators, globals or method signatures."
+    file: subsystems/side_effect_reason.yaml
+  find_single_function:
+    loc: "build_sft_dataset.py:L210-L245"
+    desc: Finds exactly one top-level pure function plus the safe module-level imports it needs.
+    children: [side_effect_reason, local_bindings]
+    file: subsystems/find_single_function.yaml
+  choose_out_var:
+    loc: "build_sft_dataset.py:L256-L273"
+    desc: "Picks the @out variable name: an already-named return variable, else a verb-stripped noun of the function name, else \"result\"."
+    file: subsystems/choose_out_var.yaml
+  NamedReturnRewriter.visit_Return:
+    loc: "build_sft_dataset.py:L304-L311"
+    desc: "Replaces one return statement with an assignment to the @out variable plus `return <out_var>`."
+    file: subsystems/NamedReturnRewriter.visit_Return.yaml
+  render_function:
+    loc: "build_sft_dataset.py:L321-L338"
+    desc: "Produces the canonical `def` line (annotations stripped) and indented body text with inlined imports and named returns."
+    file: subsystems/render_function.yaml
+  format_call:
+    loc: "build_sft_dataset.py:L367-L376"
+    desc: "Builds a single-line call string `fn(lit, kw=lit)` from resolved literal args, or \"\" if not representable."
+    file: subsystems/format_call.yaml
+  harvest_calls:
+    loc: "build_sft_dataset.py:L386-L423"
+    desc: "Harvests candidate @example calls from trailing module code (literal args) and from the Code Alpaca input field."
+    file: subsystems/harvest_calls.yaml
+  run_worker_batch:
+    loc: "build_sft_dataset.py:L433-L450"
+    desc: Runs one batch of tasks in a sandbox_worker subprocess; on timeout/crash retries each task alone.
+    file: subsystems/run_worker_batch.yaml
+  run_sandbox:
+    loc: "build_sft_dataset.py:L459-L465"
+    desc: Executes all tasks in batches through the sandbox worker and merges results.
+    file: subsystems/run_sandbox.yaml
+  type_label:
+    loc: "build_sft_dataset.py:L477-L488"
+    desc: Returns a short BlockIDE type label for a Python literal value (homogeneous containers get element types).
+    file: subsystems/type_label.yaml
+  param_fallback_types:
+    loc: "build_sft_dataset.py:L521-L540"
+    desc: Derives per-parameter fallback type labels from annotations or default values.
+    children: [type_label]
+    file: subsystems/param_fallback_types.yaml
+  observe_param_types:
+    loc: "build_sft_dataset.py:L549-L556"
+    desc: Binds the literal args of verified example calls to parameter names to observe their types.
+    file: subsystems/observe_param_types.yaml
+  format_spec:
+    loc: "build_sft_dataset.py:L569-L575"
+    desc: "Renders the Agent-1 BlockIDE comment contract (@desc/@in/@out/@example) followed by the def line."
+    file: subsystems/format_spec.yaml
+  humanize:
+    loc: "build_sft_dataset.py:L585-L588"
+    desc: Humanizes an identifier into a short description phrase.
+    file: subsystems/humanize.yaml
+  make_candidate:
+    loc: "build_sft_dataset.py:L596-L624"
+    desc: "Turns one raw dataset record into a candidate (function rendered, calls harvested) or a rejection reason."
+    children: [extract_code, find_single_function, harvest_calls, param_fallback_types, choose_out_var, render_function]
+    file: subsystems/make_candidate.yaml
+  assemble_record:
+    loc: "build_sft_dataset.py:L633-L649"
+    desc: Assembles prompt/body strings and byte lengths for a candidate using its verified examples.
+    children: [observe_param_types, humanize, format_spec]
+    file: subsystems/assemble_record.yaml
+  split_records:
+    loc: "build_sft_dataset.py:L658-L668"
+    desc: "Deterministic hash-based split: ~10% of example-bearing records -> eval (capped), 2% of the rest -> val."
+    file: subsystems/split_records.yaml
+  pack_records:
+    loc: "build_sft_dataset.py:L676-L685"
+    desc: "Packs records into one byte blob + (N, 3) int64 offset index [record_start, body_start, record_end]."
+    file: subsystems/pack_records.yaml
+  main:
+    loc: "sandbox_worker.py:L149-L166"
+    desc: "CLI entry: dispatches exec/verify mode over a JSON task file and writes JSON results."
+    children: [exec_task, verify_task]
+    file: subsystems/main.yaml
+  __main__:
+    loc: "sandbox_worker.py:L169-L170"
+    desc: "Top-level script entry point (if __name__ == '__main__')."
+    children: [main]
+    file: subsystems/__main__.yaml
+  make_sandbox_globals:
+    loc: "sandbox_worker.py:L55-L59"
+    desc: Builds a fresh globals dict with blocked side-effect builtins removed and a guarded import.
+    file: subsystems/make_sandbox_globals.yaml
+  run_with_budget:
+    loc: "sandbox_worker.py:L68-L82"
+    desc: Evaluates one call expression under a sys.settrace line-event budget (stops infinite loops).
+    file: subsystems/run_with_budget.yaml
+  exec_task:
+    loc: "sandbox_worker.py:L90-L116"
+    desc: Executes all candidate calls of one task twice (determinism check) and records literal-safe reprs.
+    children: [make_sandbox_globals, run_with_budget]
+    file: subsystems/exec_task.yaml
+  verify_task:
+    loc: "sandbox_worker.py:L127-L142"
+    desc: Re-verifies a formatted BlockIDE record with the real analyzer meta parser + spec_runner.
+    file: subsystems/verify_task.yaml
+standalone_blocks:
+  NamedReturnRewriter:
+    loc: "build_sft_dataset.py:L283-L285"
+    group: "Extraction | Named Returns"
+    desc: "Stores the target @out variable name and the function being rewritten."
+  NamedReturnRewriter.visit_FunctionDef:
+    loc: "build_sft_dataset.py:L290-L292"
+    group: "Extraction | Named Returns"
+    desc: Recurses into the top function only; nested functions keep their own returns.
+  NamedReturnRewriter.visit_Lambda:
+    loc: "build_sft_dataset.py:L297-L299"
+    group: "Extraction | Named Returns"
+    desc: Lambdas contain no return statements; skip them.
+schemas:
+  NamedReturnRewriter:
+    type: class NamedReturnRewriter
+    fields: [out_var, top_fn]
+  sandbox_globals:
+    type: dict (sandbox_globals)
+    fields: [__builtins__, __name__]

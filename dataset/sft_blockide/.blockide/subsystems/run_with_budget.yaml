@@ -1,0 +1,10 @@
+subsystem: run_with_budget
+loc: "sandbox_worker.py:L68-L82"
+desc: Evaluates one call expression under a sys.settrace line-event budget (stops infinite loops).
+constants: [LINE_BUDGET=200000]
+blocks:
+  run_with_budget__step_1:
+    loc: "sandbox_worker.py:L69-L77"
+    group: "Sandbox | Execution Guards"
+    desc: Inline statements (L69-L77) inside run_with_budget().
+    constants: [LINE_BUDGET=200000]

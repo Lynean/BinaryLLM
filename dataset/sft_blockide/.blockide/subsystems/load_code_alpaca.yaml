@@ -1,0 +1,8 @@
+subsystem: load_code_alpaca
+loc: "build_sft_dataset.py:L90-L97"
+desc: Loads Code Alpaca records whose output contains a Python def.
+blocks:
+  load_code_alpaca__step_1:
+    loc: "build_sft_dataset.py:L91-L96"
+    group: "Data Sources | Raw Loaders"
+    desc: Inline statements (L91-L96) inside load_code_alpaca().

@@ -1,0 +1,8 @@
+subsystem: extract_code
+loc: "build_sft_dataset.py:L128-L131"
+desc: Strips markdown fences and returns the first Python code block (or the raw text if unfenced).
+blocks:
+  extract_code__step_1:
+    loc: "build_sft_dataset.py:L129-L130"
+    group: "Extraction | Code Parsing"
+    desc: Inline statements (L129-L130) inside extract_code().

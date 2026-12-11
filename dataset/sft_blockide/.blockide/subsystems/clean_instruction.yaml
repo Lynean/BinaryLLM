@@ -1,0 +1,14 @@
+subsystem: clean_instruction
+loc: "build_sft_dataset.py:L142-L151"
+desc: "Turns a raw instruction into a one-line imperative @desc summary."
+constants: ["DESC_PREFIX_RE=re.compile('^(?:please\\\\s+)?(?:can you\\\\s+)?(?:write|create|develop|d..."]
+blocks:
+  clean_instruction__step_1:
+    loc: "build_sft_dataset.py:L143-L146"
+    group: "Extraction | Spec Synthesis"
+    desc: Inline statements (L143-L146) inside clean_instruction().
+    constants: ["DESC_PREFIX_RE=re.compile('^(?:please\\\\s+)?(?:can you\\\\s+)?(?:write|create|develop|d..."]
+  clean_instruction__step_2:
+    loc: "build_sft_dataset.py:L148-L149"
+    group: "Extraction | Spec Synthesis"
+    desc: Inline statements (L148-L149) inside clean_instruction().

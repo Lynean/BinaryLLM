@@ -1,0 +1,8 @@
+subsystem: humanize
+loc: "build_sft_dataset.py:L585-L588"
+desc: Humanizes an identifier into a short description phrase.
+blocks:
+  humanize__step_1:
+    loc: "build_sft_dataset.py:L586-L587"
+    group: "Formatting | Contract Format"
+    desc: Inline statements (L586-L587) inside humanize().

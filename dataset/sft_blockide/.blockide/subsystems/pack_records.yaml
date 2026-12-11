@@ -1,0 +1,10 @@
+subsystem: pack_records
+loc: "build_sft_dataset.py:L676-L685"
+desc: "Packs records into one byte blob + (N, 3) int64 offset index [record_start, body_start, record_end]."
+constants: [DOMAIN_BYTE=169, "TAG=b'<blockide>\\n'", EOF_BYTE=255]
+blocks:
+  pack_records__step_1:
+    loc: "build_sft_dataset.py:L679-L683"
+    group: "Pipeline | Split & Save"
+    desc: Inline statements (L679-L683) inside pack_records().
+    constants: [DOMAIN_BYTE=169, "TAG=b'<blockide>\\n'", EOF_BYTE=255]

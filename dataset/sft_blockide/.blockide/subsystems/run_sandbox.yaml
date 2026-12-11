@@ -1,0 +1,10 @@
+subsystem: run_sandbox
+loc: "build_sft_dataset.py:L459-L465"
+desc: Executes all tasks in batches through the sandbox worker and merges results.
+constants: [EXEC_BATCH=100, EXEC_BATCH_TIMEOUT=60]
+blocks:
+  run_sandbox__step_1:
+    loc: "build_sft_dataset.py:L462-L463"
+    group: "Examples | Sandbox Execution"
+    desc: Inline statements (L462-L463) inside run_sandbox().
+    constants: [EXEC_BATCH=100, EXEC_BATCH_TIMEOUT=60]

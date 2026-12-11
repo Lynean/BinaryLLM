@@ -1,0 +1,35 @@
+subsystem: harvest_calls
+loc: "build_sft_dataset.py:L386-L423"
+desc: "Harvests candidate @example calls from trailing module code (literal args) and from the Code Alpaca input field."
+blocks:
+  harvest_calls__step_1:
+    loc: "build_sft_dataset.py:L387-L388"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L387-L388) inside harvest_calls().
+  resolve_literal:
+    loc: "build_sft_dataset.py:L347-L355"
+    group: "Examples | Call Harvesting"
+    desc: "Converts a literal argument AST node into a literal value, resolving module-level literal constants."
+  harvest_calls__step_2:
+    loc: "build_sft_dataset.py:L400-L400"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L400-L400) inside harvest_calls().
+  harvest_calls__step_3:
+    loc: "build_sft_dataset.py:L415-L415"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L415-L415) inside harvest_calls().
+  harvest_calls__step_4:
+    loc: "build_sft_dataset.py:L417-L417"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L417-L417) inside harvest_calls().
+  harvest_calls__step_5:
+    loc: "build_sft_dataset.py:L421-L421"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L421-L421) inside harvest_calls().
+wires:
+  - "resolve_literal --(value → pos)--> harvest_calls__step_2"
+  - "resolve_literal --(value → kws)--> harvest_calls__step_2"
+  - "harvest_calls__step_1 --(params → params)--> harvest_calls__step_3"
+  - "resolve_literal --(val → val)--> harvest_calls__step_5"
+enable_gates:
+  - harvest_calls__step_5 <- if ok (from resolve_literal)

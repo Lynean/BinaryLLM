@@ -1,0 +1,8 @@
+subsystem: format_spec
+loc: "build_sft_dataset.py:L569-L575"
+desc: "Renders the Agent-1 BlockIDE comment contract (@desc/@in/@out/@example) followed by the def line."
+blocks:
+  format_spec__step_1:
+    loc: "build_sft_dataset.py:L570-L574"
+    group: "Formatting | Contract Format"
+    desc: Inline statements (L570-L574) inside format_spec().

@@ -1,0 +1,56 @@
+subsystem: exec_task
+loc: "sandbox_worker.py:L90-L116"
+desc: Executes all candidate calls of one task twice (determinism check) and records literal-safe reprs.
+constants: [MAX_REPR=200]
+blocks:
+  exec_task__step_1:
+    loc: "sandbox_worker.py:L91-L92"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L91-L92) inside exec_task().
+  make_sandbox_globals:
+    loc: "sandbox_worker.py:L55-L59"
+    subsystem: subsystems/make_sandbox_globals.yaml
+    group: "Sandbox | Execution Guards"
+    desc: Builds a fresh globals dict with blocked side-effect builtins removed and a guarded import.
+    constants: ["BLOCKED_BUILTINS={'open', 'input', 'print', 'exec', 'eval', 'compile', 'exit', 'quit',..."]
+  run_with_budget:
+    loc: "sandbox_worker.py:L68-L82"
+    subsystem: subsystems/run_with_budget.yaml
+    group: "Sandbox | Execution Guards"
+    desc: Evaluates one call expression under a sys.settrace line-event budget (stops infinite loops).
+    constants: [LINE_BUDGET=200000]
+  exec_task__step_2:
+    loc: "sandbox_worker.py:L104-L104"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L104-L104) inside exec_task().
+  exec_task__step_3:
+    loc: "sandbox_worker.py:L106-L106"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L106-L106) inside exec_task().
+  exec_task__step_4:
+    loc: "sandbox_worker.py:L107-L107"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L107-L107) inside exec_task().
+  exec_task__step_5:
+    loc: "sandbox_worker.py:L109-L109"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L109-L109) inside exec_task().
+  exec_task__step_6:
+    loc: "sandbox_worker.py:L110-L110"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L110-L110) inside exec_task().
+  exec_task__step_7:
+    loc: "sandbox_worker.py:L113-L113"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L113-L113) inside exec_task().
+  exec_task__step_8:
+    loc: "sandbox_worker.py:L114-L114"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L114-L114) inside exec_task().
+  exec_task__step_9:
+    loc: "sandbox_worker.py:L115-L115"
+    group: "Sandbox | Example Execution"
+    desc: Inline statements (L115-L115) inside exec_task().
+wires:
+  - "make_sandbox_globals --(sandbox_globals → env)--> run_with_budget"
+  - "exec_task__step_1 --(rows → rows)--> exec_task__step_9"

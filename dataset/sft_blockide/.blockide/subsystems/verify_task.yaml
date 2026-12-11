@@ -1,0 +1,23 @@
+subsystem: verify_task
+loc: "sandbox_worker.py:L127-L142"
+desc: Re-verifies a formatted BlockIDE record with the real analyzer meta parser + spec_runner.
+blocks:
+  verify_task__step_1:
+    loc: "sandbox_worker.py:L128-L133"
+    group: "Sandbox | BlockIDE Verification"
+    desc: Inline statements (L128-L133) inside verify_task().
+  verify_task__step_2:
+    loc: "sandbox_worker.py:L136-L139"
+    group: "Sandbox | BlockIDE Verification"
+    desc: Inline statements (L136-L139) inside verify_task().
+  verify_task__step_3:
+    loc: "sandbox_worker.py:L141-L141"
+    group: "Sandbox | BlockIDE Verification"
+    desc: Inline statements (L141-L141) inside verify_task().
+wires:
+  - "verify_task__step_1 --(path → path)--> verify_task__step_2"
+  - "verify_task__step_1 --(meta → meta)--> verify_task__step_2"
+  - "verify_task__step_2 --(verdict → verdict)--> verify_task__step_3"
+  - "verify_task__step_2 --(r → r)--> verify_task__step_3"
+enable_gates:
+  - verify_task__step_3 <- if r (from verify_task__step_2)

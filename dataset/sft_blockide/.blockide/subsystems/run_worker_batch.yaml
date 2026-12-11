@@ -1,0 +1,21 @@
+subsystem: run_worker_batch
+loc: "build_sft_dataset.py:L433-L450"
+desc: Runs one batch of tasks in a sandbox_worker subprocess; on timeout/crash retries each task alone.
+constants: ["BLOCK_IDE_DIR=REPO / 'block_ide_poc' / 'ide'", "WORKER=HERE / 'sandbox_worker.py'"]
+blocks:
+  run_worker_batch__step_1:
+    loc: "build_sft_dataset.py:L436-L438"
+    group: "Examples | Sandbox Execution"
+    desc: Inline statements (L436-L438) inside run_worker_batch().
+    constants: ["WORKER=HERE / 'sandbox_worker.py'"]
+  run_worker_batch__step_2:
+    loc: "build_sft_dataset.py:L440-L440"
+    group: "Examples | Sandbox Execution"
+    desc: Inline statements (L440-L440) inside run_worker_batch().
+    constants: ["BLOCK_IDE_DIR=REPO / 'block_ide_poc' / 'ide'"]
+  run_worker_batch__step_3:
+    loc: "build_sft_dataset.py:L449-L449"
+    group: "Examples | Sandbox Execution"
+    desc: Inline statements (L449-L449) inside run_worker_batch().
+wires:
+  - "run_worker_batch__step_1 --(cmd → cmd)--> run_worker_batch__step_2"

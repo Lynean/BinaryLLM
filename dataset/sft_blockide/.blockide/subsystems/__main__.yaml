@@ -1,0 +1,9 @@
+subsystem: __main__
+loc: "sandbox_worker.py:L169-L170"
+desc: "Top-level script entry point (if __name__ == '__main__')."
+blocks:
+  main:
+    loc: "sandbox_worker.py:L149-L166"
+    subsystem: subsystems/main.yaml
+    group: "Sandbox | Entry"
+    desc: "CLI entry: dispatches exec/verify mode over a JSON task file and writes JSON results."

@@ -1,0 +1,37 @@
+subsystem: param_fallback_types
+loc: "build_sft_dataset.py:L521-L540"
+desc: Derives per-parameter fallback type labels from annotations or default values.
+blocks:
+  param_fallback_types__step_1:
+    loc: "build_sft_dataset.py:L523-L526"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L523-L526) inside param_fallback_types().
+  param_fallback_types__step_2:
+    loc: "build_sft_dataset.py:L530-L531"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L530-L531) inside param_fallback_types().
+  resolve_literal:
+    loc: "build_sft_dataset.py:L347-L355"
+    group: "Examples | Call Harvesting"
+    desc: "Converts a literal argument AST node into a literal value, resolving module-level literal constants."
+  type_label:
+    loc: "build_sft_dataset.py:L477-L488"
+    subsystem: subsystems/type_label.yaml
+    group: "Examples | Type Inference"
+    desc: Returns a short BlockIDE type label for a Python literal value (homogeneous containers get element types).
+  param_fallback_types__step_3:
+    loc: "build_sft_dataset.py:L537-L537"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L537-L537) inside param_fallback_types().
+  param_fallback_types__step_4:
+    loc: "build_sft_dataset.py:L539-L539"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L539-L539) inside param_fallback_types().
+wires:
+  - "param_fallback_types__step_1 --(defaults → node)--> resolve_literal"
+  - "resolve_literal --(val → value)--> type_label"
+global_state:
+  fallbacks:
+    writes:
+      - "param_fallback_types__step_3: write fallbacks"
+      - "param_fallback_types__step_4: write fallbacks"

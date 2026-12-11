@@ -1,0 +1,16 @@
+subsystem: split_records
+loc: "build_sft_dataset.py:L658-L668"
+desc: "Deterministic hash-based split: ~10% of example-bearing records -> eval (capped), 2% of the rest -> val."
+blocks:
+  split_records__step_1:
+    loc: "build_sft_dataset.py:L663-L663"
+    group: "Pipeline | Split & Save"
+    desc: Inline statements (L663-L663) inside split_records().
+  split_records__step_2:
+    loc: "build_sft_dataset.py:L665-L665"
+    group: "Pipeline | Split & Save"
+    desc: Inline statements (L665-L665) inside split_records().
+  split_records__step_3:
+    loc: "build_sft_dataset.py:L667-L667"
+    group: "Pipeline | Split & Save"
+    desc: Inline statements (L667-L667) inside split_records().

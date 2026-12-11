@@ -1,0 +1,8 @@
+subsystem: load_python_codes_25k
+loc: "build_sft_dataset.py:L105-L118"
+desc: Loads python-codes-25k records whose output contains a Python def (fences stripped later).
+blocks:
+  load_python_codes_25k__step_1:
+    loc: "build_sft_dataset.py:L116-L117"
+    group: "Data Sources | Raw Loaders"
+    desc: Inline statements (L116-L117) inside load_python_codes_25k().

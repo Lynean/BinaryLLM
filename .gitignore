@@ -23,3 +23,6 @@ block_ide_poc/
 Thumbs.db
 .vscode/
 .idea/
+
+# Phase 1 SFT build outputs (regenerate with dataset/sft_blockide/build_sft_dataset.py)
+dataset/sft_blockide/out/

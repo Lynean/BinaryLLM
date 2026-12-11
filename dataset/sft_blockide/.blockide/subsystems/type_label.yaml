@@ -1,0 +1,12 @@
+subsystem: type_label
+loc: "build_sft_dataset.py:L477-L488"
+desc: Returns a short BlockIDE type label for a Python literal value (homogeneous containers get element types).
+blocks:
+  type_label__step_1:
+    loc: "build_sft_dataset.py:L481-L482"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L481-L482) inside type_label().
+  type_label__step_2:
+    loc: "build_sft_dataset.py:L484-L485"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L484-L485) inside type_label().

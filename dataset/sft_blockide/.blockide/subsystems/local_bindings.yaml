@@ -1,0 +1,20 @@
+subsystem: local_bindings
+loc: "build_sft_dataset.py:L159-L170"
+desc: "Collects every name a function binds locally (params, assignments, loop/comprehension vars, imports, nested defs)."
+blocks:
+  local_bindings__step_1:
+    loc: "build_sft_dataset.py:L163-L163"
+    group: "Extraction | Static Analysis"
+    desc: Inline statements (L163-L163) inside local_bindings().
+  local_bindings__step_2:
+    loc: "build_sft_dataset.py:L165-L165"
+    group: "Extraction | Static Analysis"
+    desc: Inline statements (L165-L165) inside local_bindings().
+  local_bindings__step_3:
+    loc: "build_sft_dataset.py:L167-L167"
+    group: "Extraction | Static Analysis"
+    desc: Inline statements (L167-L167) inside local_bindings().
+  local_bindings__step_4:
+    loc: "build_sft_dataset.py:L169-L169"
+    group: "Extraction | Static Analysis"
+    desc: Inline statements (L169-L169) inside local_bindings().

@@ -1,0 +1,10 @@
+subsystem: make_sandbox_globals
+loc: "sandbox_worker.py:L55-L59"
+desc: Builds a fresh globals dict with blocked side-effect builtins removed and a guarded import.
+constants: ["BLOCKED_BUILTINS={'open', 'input', 'print', 'exec', 'eval', 'compile', 'exit', 'quit',..."]
+blocks:
+  make_guarded_import:
+    loc: "sandbox_worker.py:L43-L48"
+    group: "Sandbox | Execution Guards"
+    desc: Builds a restricted __import__ that only allows whitelisted pure stdlib modules.
+    constants: ["SAFE_MODULES={'math', 're', 'string', 'collections', 'itertools', 'functools', 'he..."]

@@ -1,0 +1,24 @@
+subsystem: render_function
+loc: "build_sft_dataset.py:L321-L338"
+desc: "Produces the canonical `def` line (annotations stripped) and indented body text with inlined imports and named returns."
+blocks:
+  render_function__step_1:
+    loc: "build_sft_dataset.py:L326-L328"
+    group: "Extraction | Named Returns"
+    desc: Inline statements (L326-L328) inside render_function().
+  render_function__step_2:
+    loc: "build_sft_dataset.py:L332-L332"
+    group: "Extraction | Named Returns"
+    desc: Inline statements (L332-L332) inside render_function().
+  render_function__step_3:
+    loc: "build_sft_dataset.py:L333-L337"
+    group: "Extraction | Named Returns"
+    desc: Inline statements (L333-L337) inside render_function().
+global_state:
+  fn:
+    writes:
+      - "render_function__step_1: write fn"
+      - "render_function__step_3: write fn"
+    reads:
+      - "render_function__step_1: read fn"
+      - "render_function__step_3: read fn"

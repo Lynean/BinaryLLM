@@ -1,0 +1,9 @@
+subsystem: format_call
+loc: "build_sft_dataset.py:L367-L376"
+desc: "Builds a single-line call string `fn(lit, kw=lit)` from resolved literal args, or \"\" if not representable."
+constants: [MAX_EXAMPLE_CHARS=140]
+blocks:
+  format_call__step_1:
+    loc: "build_sft_dataset.py:L369-L371"
+    group: "Examples | Call Harvesting"
+    desc: Inline statements (L369-L371) inside format_call().

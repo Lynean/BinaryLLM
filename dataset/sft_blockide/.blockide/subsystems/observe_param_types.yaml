@@ -1,0 +1,14 @@
+subsystem: observe_param_types
+loc: "build_sft_dataset.py:L549-L556"
+desc: Binds the literal args of verified example calls to parameter names to observe their types.
+blocks:
+  observe_param_types__step_1:
+    loc: "build_sft_dataset.py:L550-L551"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L550-L551) inside observe_param_types().
+  observe_param_types__step_2:
+    loc: "build_sft_dataset.py:L555-L555"
+    group: "Examples | Type Inference"
+    desc: Inline statements (L555-L555) inside observe_param_types().
+wires:
+  - "observe_param_types__step_1 --(observed → observed)--> observe_param_types__step_2"

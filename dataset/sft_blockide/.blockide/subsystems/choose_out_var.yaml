@@ -1,0 +1,22 @@
+subsystem: choose_out_var
+loc: "build_sft_dataset.py:L256-L273"
+desc: "Picks the @out variable name: an already-named return variable, else a verb-stripped noun of the function name, else \"result\"."
+constants: [BUILTIN_NAMES=set(dir(builtins)), "VERB_PREFIXES={'get', 'calculate', 'calc', 'compute', 'find', 'count', 'make', 'bui..."]
+blocks:
+  choose_out_var__step_1:
+    loc: "build_sft_dataset.py:L257-L259"
+    group: "Extraction | Spec Synthesis"
+    desc: Inline statements (L257-L259) inside choose_out_var().
+  choose_out_var__step_2:
+    loc: "build_sft_dataset.py:L263-L267"
+    group: "Extraction | Spec Synthesis"
+    desc: Inline statements (L263-L267) inside choose_out_var().
+    constants: [BUILTIN_NAMES=set(dir(builtins)), "VERB_PREFIXES={'get', 'calculate', 'calc', 'compute', 'find', 'count', 'make', 'bui..."]
+  choose_out_var__step_3:
+    loc: "build_sft_dataset.py:L271-L271"
+    group: "Extraction | Spec Synthesis"
+    desc: Inline statements (L271-L271) inside choose_out_var().
+wires:
+  - "choose_out_var__step_1 --(used → used)--> choose_out_var__step_2"
+enable_gates:
+  - choose_out_var__step_3 <- if out_var in used (from choose_out_var__step_2)

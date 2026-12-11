@@ -1,0 +1,9 @@
+subsystem: side_effect_reason
+loc: "build_sft_dataset.py:L178-L202"
+desc: "Statically rejects functions with side effects, unsafe imports, generators, globals or method signatures."
+constants: ["SAFE_MODULES={'math', 're', 'string', 'collections', 'itertools', 'functools', 'he...", "FORBIDDEN_NAMES={'open', 'input', 'print', 'exec', 'eval', 'compile', '__import__', '..."]
+blocks:
+  side_effect_reason__step_1:
+    loc: "build_sft_dataset.py:L179-L180"
+    group: "Extraction | Static Analysis"
+    desc: Inline statements (L179-L180) inside side_effect_reason().

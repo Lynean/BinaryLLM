@@ -1,0 +1,84 @@
+subsystem: make_candidate
+loc: "build_sft_dataset.py:L596-L624"
+desc: "Turns one raw dataset record into a candidate (function rendered, calls harvested) or a rejection reason."
+constants: [MIN_LINES=3, MAX_LINES=25, "NONDETERMINISTIC_HINTS={'random', 'datetime', 'time', 'uuid', 'secrets'}", "CONTEXT_DEPENDENT_RE=re.compile('\\\\b(?:this|the following|following|given|above|below|exis..."]
+blocks:
+  extract_code:
+    loc: "build_sft_dataset.py:L128-L131"
+    subsystem: subsystems/extract_code.yaml
+    group: "Extraction | Code Parsing"
+    desc: Strips markdown fences and returns the first Python code block (or the raw text if unfenced).
+  find_single_function:
+    loc: "build_sft_dataset.py:L210-L245"
+    subsystem: subsystems/find_single_function.yaml
+    group: "Extraction | Code Parsing"
+    desc: Finds exactly one top-level pure function plus the safe module-level imports it needs.
+    constants: ["SAFE_MODULES={'math', 're', 'string', 'collections', 'itertools', 'functools', 'he...", BUILTIN_NAMES=set(dir(builtins))]
+  harvest_calls:
+    loc: "build_sft_dataset.py:L386-L423"
+    subsystem: subsystems/harvest_calls.yaml
+    group: "Examples | Call Harvesting"
+    desc: "Harvests candidate @example calls from trailing module code (literal args) and from the Code Alpaca input field."
+  param_fallback_types:
+    loc: "build_sft_dataset.py:L521-L540"
+    subsystem: subsystems/param_fallback_types.yaml
+    group: "Examples | Type Inference"
+    desc: Derives per-parameter fallback type labels from annotations or default values.
+  make_candidate__step_1:
+    loc: "build_sft_dataset.py:L604-L607"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L604-L607) inside make_candidate().
+    constants: ["NONDETERMINISTIC_HINTS={'random', 'datetime', 'time', 'uuid', 'secrets'}"]
+  choose_out_var:
+    loc: "build_sft_dataset.py:L256-L273"
+    subsystem: subsystems/choose_out_var.yaml
+    group: "Extraction | Spec Synthesis"
+    desc: "Picks the @out variable name: an already-named return variable, else a verb-stripped noun of the function name, else \"result\"."
+    constants: [BUILTIN_NAMES=set(dir(builtins)), "VERB_PREFIXES={'get', 'calculate', 'calc', 'compute', 'find', 'count', 'make', 'bui..."]
+  make_candidate__step_2:
+    loc: "build_sft_dataset.py:L609-L610"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L609-L610) inside make_candidate().
+  render_function:
+    loc: "build_sft_dataset.py:L321-L338"
+    subsystem: subsystems/render_function.yaml
+    group: "Extraction | Named Returns"
+    desc: "Produces the canonical `def` line (annotations stripped) and indented body text with inlined imports and named returns."
+  make_candidate__step_3:
+    loc: "build_sft_dataset.py:L614-L614"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L614-L614) inside make_candidate().
+  make_candidate__step_4:
+    loc: "build_sft_dataset.py:L616-L619"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L616-L619) inside make_candidate().
+  make_candidate__step_5:
+    loc: "build_sft_dataset.py:L621-L621"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L621-L621) inside make_candidate().
+  make_candidate__step_6:
+    loc: "build_sft_dataset.py:L623-L623"
+    group: "Pipeline | Candidate Extraction"
+    desc: Inline statements (L623-L623) inside make_candidate().
+wires:
+  - "extract_code --(code → code)--> find_single_function"
+  - "find_single_function --(module → module)--> harvest_calls"
+  - "find_single_function --(extra → extra)--> make_candidate__step_1"
+  - "find_single_function --(extra → needed_imports)--> render_function"
+  - "choose_out_var --(out_var → out_var)--> render_function"
+  - "render_function --(n_lines → n_lines)--> make_candidate__step_3"
+  - "make_candidate__step_2 --(params → params)--> make_candidate__step_4"
+  - "param_fallback_types --(fallbacks → fallbacks)--> make_candidate__step_4"
+  - "choose_out_var --(out_var → out_var)--> make_candidate__step_4"
+global_state:
+  fn:
+    writes:
+      - "render_function: write fn"
+    reads:
+      - "harvest_calls: read fn"
+      - "param_fallback_types: read fn"
+      - "make_candidate__step_1: read fn"
+      - "choose_out_var: read fn"
+      - "make_candidate__step_2: read fn"
+      - "render_function: read fn"
+      - "make_candidate__step_4: read fn"

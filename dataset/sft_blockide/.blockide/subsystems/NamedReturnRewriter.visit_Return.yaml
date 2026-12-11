@@ -1,0 +1,16 @@
+subsystem: NamedReturnRewriter.visit_Return
+loc: "build_sft_dataset.py:L304-L311"
+desc: "Replaces one return statement with an assignment to the @out variable plus `return <out_var>`."
+blocks:
+  lib_ast_Constant:
+    loc: "ast:L308-L308"
+    desc: "Constant(constant value, string? kind)"
+  lib_ast_Assign:
+    loc: "ast:L309-L309"
+    desc: "Assign(expr* targets, expr value, string? type_comment)"
+  lib_ast_copy_location:
+    loc: "ast:L310-L310"
+    desc: "Copy source location (`lineno`, `col_offset`, `end_lineno`, and `end_col_offset` attributes) from *old_node* to *new_node* if possible, and return *new_node*."
+wires:
+  - "lib_ast_Constant --(value → value)--> lib_ast_Assign"
+  - "lib_ast_Assign --(assign → x)--> lib_ast_copy_location"

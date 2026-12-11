@@ -1,0 +1,40 @@
+subsystem: assemble_record
+loc: "build_sft_dataset.py:L633-L649"
+desc: Assembles prompt/body strings and byte lengths for a candidate using its verified examples.
+constants: [DOMAIN_BYTE=169, "TAG=b'<blockide>\\n'", EOF_BYTE=255, MAX_EXAMPLES=3, MAX_EXAMPLE_CHARS=140]
+blocks:
+  assemble_record__step_1:
+    loc: "build_sft_dataset.py:L634-L635"
+    group: "Pipeline | Record Assembly"
+    desc: Inline statements (L634-L635) inside assemble_record().
+    constants: [MAX_EXAMPLES=3, MAX_EXAMPLE_CHARS=140]
+  observe_param_types:
+    loc: "build_sft_dataset.py:L549-L556"
+    subsystem: subsystems/observe_param_types.yaml
+    group: "Examples | Type Inference"
+    desc: Binds the literal args of verified example calls to parameter names to observe their types.
+  merge_types:
+    loc: "build_sft_dataset.py:L501-L513"
+    group: "Examples | Type Inference"
+    desc: "Merges type labels observed across examples; falls back to annotation/default type, else \"Any\"."
+  humanize:
+    loc: "build_sft_dataset.py:L585-L588"
+    subsystem: subsystems/humanize.yaml
+    group: "Formatting | Contract Format"
+    desc: Humanizes an identifier into a short description phrase.
+  format_spec:
+    loc: "build_sft_dataset.py:L569-L575"
+    subsystem: subsystems/format_spec.yaml
+    group: "Formatting | Contract Format"
+    desc: "Renders the Agent-1 BlockIDE comment contract (@desc/@in/@out/@example) followed by the def line."
+  assemble_record__step_2:
+    loc: "build_sft_dataset.py:L641-L648"
+    group: "Pipeline | Record Assembly"
+    desc: Inline statements (L641-L648) inside assemble_record().
+    constants: [DOMAIN_BYTE=169, "TAG=b'<blockide>\\n'", EOF_BYTE=255]
+wires:
+  - "merge_types --(label → ins)--> format_spec"
+  - "humanize --(phrase → out)--> format_spec"
+  - "assemble_record__step_1 --(good → examples)--> format_spec"
+  - "format_spec --(spec_text → spec_text)--> assemble_record__step_2"
+  - "assemble_record__step_1 --(good → good)--> assemble_record__step_2"
