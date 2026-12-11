@@ -157,6 +157,7 @@ subsystems:
     file: subsystems/masked_bce_sum.yaml
   evaluate_loss:
     loc: "train_sft_colab.py:L170-L181"
+    desc: "Mean masked BCE (nats per body bit) over a whole split, in eval mode."
     children: [to_bit_tensors]
     file: subsystems/evaluate_loss.yaml
   lr_factor:
@@ -170,6 +171,7 @@ subsystems:
     file: subsystems/train_sft.yaml
   generate_bodies:
     loc: "train_sft_colab.py:L273-L309"
+    desc: Batched greedy/temperature bit-by-bit decoding of function bodies from padded prompts until 0xFF or the 512 B window ends.
     file: subsystems/generate_bodies.yaml
   score_bodies:
     loc: "train_sft_colab.py:L334-L373"

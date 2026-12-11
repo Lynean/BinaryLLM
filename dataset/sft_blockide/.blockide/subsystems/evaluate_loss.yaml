@@ -1,8 +1,10 @@
 subsystem: evaluate_loss
 loc: "train_sft_colab.py:L170-L181"
+desc: "Mean masked BCE (nats per body bit) over a whole split, in eval mode."
 blocks:
   evaluate_loss__step_1:
     loc: "train_sft_colab.py:L172-L173"
+    group: "Training | Validation"
     desc: Inline statements (L172-L173) inside evaluate_loss().
   to_bit_tensors:
     loc: "train_sft_colab.py:L141-L145"
@@ -11,12 +13,15 @@ blocks:
     desc: Converts byte rows + byte masks into 0/1 bit tensors and per-bit masks on DEVICE.
   evaluate_loss__step_2:
     loc: "train_sft_colab.py:L177-L177"
+    group: "Training | Validation"
     desc: Inline statements (L177-L177) inside evaluate_loss().
   evaluate_loss__step_3:
     loc: "train_sft_colab.py:L178-L178"
+    group: "Training | Validation"
     desc: Inline statements (L178-L178) inside evaluate_loss().
   evaluate_loss__step_4:
     loc: "train_sft_colab.py:L179-L180"
+    group: "Training | Validation"
     desc: Inline statements (L179-L180) inside evaluate_loss().
 wires:
   - "to_bit_tensors --(tensors → bits)--> evaluate_loss__step_2"

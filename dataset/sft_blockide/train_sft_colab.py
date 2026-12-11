@@ -159,6 +159,7 @@ def masked_bce_sum(model, bits, bit_mask):
     return masked_sum
 
 
+@torch.no_grad()
 # @desc Mean masked BCE (nats per body bit) over a whole split, in eval mode.
 # @in model: BitLLM - Model
 # @in split: tuple - (data, mask, has_example)
@@ -166,7 +167,6 @@ def masked_bce_sum(model, bits, bit_mask):
 # @out val_loss: float - Mean BCE per body bit
 # @group Training | Validation
 # @color red
-@torch.no_grad()
 def evaluate_loss(model, split, batch_size):
     data, mask, _ = split
     model.eval()
@@ -260,6 +260,7 @@ def train_sft(model, train, val, args):
     return best_path
 
 
+@torch.no_grad()
 # @desc Batched greedy/temperature bit-by-bit decoding of function bodies from padded prompts until 0xFF or the 512 B window ends.
 # @in model: BitLLM - Model
 # @in prompts: list - Prompt byte strings (header + tag + spec + def line)
@@ -269,7 +270,6 @@ def train_sft(model, train, val, args):
 # @note Valid because logits at bit t depend only on bits < t (double right-shift), so the garbage after each row's cursor is never seen.
 # @group Inference | Batched Generation
 # @color green
-@torch.no_grad()
 def generate_bodies(model, prompts, max_new_bytes, temperature=0.0):
     model.eval()
     K, L = model.patch_size, BLOCK_BYTES * 8

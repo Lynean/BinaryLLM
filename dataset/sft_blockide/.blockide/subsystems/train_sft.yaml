@@ -56,6 +56,8 @@ blocks:
   evaluate_loss:
     loc: "train_sft_colab.py:L170-L181"
     subsystem: subsystems/evaluate_loss.yaml
+    group: "Training | Validation"
+    desc: "Mean masked BCE (nats per body bit) over a whole split, in eval mode."
   train_sft__step_8:
     loc: "train_sft_colab.py:L255-L256"
     group: "Training | SFT Loop"
