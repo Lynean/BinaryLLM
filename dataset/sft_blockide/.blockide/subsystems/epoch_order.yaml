@@ -1,0 +1,8 @@
+subsystem: epoch_order
+loc: "train_sft_colab.py:L128-L132"
+desc: "Builds the epoch sample order: every record once, @example records repeated `upsample` times, shuffled."
+blocks:
+  epoch_order__step_1:
+    loc: "train_sft_colab.py:L129-L131"
+    group: "Data | Sampling"
+    desc: Inline statements (L129-L131) inside epoch_order().

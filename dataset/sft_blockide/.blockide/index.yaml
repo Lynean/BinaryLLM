@@ -99,12 +99,12 @@ subsystems:
     desc: "Packs records into one byte blob + (N, 3) int64 offset index [record_start, body_start, record_end]."
     file: subsystems/pack_records.yaml
   main:
-    loc: "sandbox_worker.py:L149-L166"
-    desc: "CLI entry: dispatches exec/verify mode over a JSON task file and writes JSON results."
-    children: [exec_task, verify_task]
+    loc: "train_sft_colab.py:L430-L472"
+    desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
+    children: [load_model, load_split, train_sft, evaluate_pass_at_1]
     file: subsystems/main.yaml
   __main__:
-    loc: "sandbox_worker.py:L169-L170"
+    loc: "train_sft_colab.py:L475-L476"
     desc: "Top-level script entry point (if __name__ == '__main__')."
     children: [main]
     file: subsystems/__main__.yaml
@@ -125,6 +125,61 @@ subsystems:
     loc: "sandbox_worker.py:L127-L142"
     desc: Re-verifies a formatted BlockIDE record with the real analyzer meta parser + spec_runner.
     file: subsystems/verify_task.yaml
+  import_bitllm_class:
+    loc: "train_sft_colab.py:L50-L59"
+    desc: "Imports the BitLLM class from train_colab_v3.py found next to this script, in its parent, or in dataset/v3."
+    file: subsystems/import_bitllm_class.yaml
+  load_model:
+    loc: "train_sft_colab.py:L68-L79"
+    desc: Builds BitLLM with the pre-training hyper-parameters and loads a state_dict checkpoint (strips torch.compile prefixes).
+    children: [import_bitllm_class]
+    file: subsystems/load_model.yaml
+  pad_records:
+    loc: "train_sft_colab.py:L90-L103"
+    desc: Pads every packed record to block_bytes and builds the byte-level loss mask (1 only on body + 0xFF).
+    file: subsystems/pad_records.yaml
+  load_split:
+    loc: "train_sft_colab.py:L112-L118"
+    desc: "Loads one split (sft_<name>.bin + index) and returns padded bytes, masks and @example flags."
+    children: [pad_records]
+    file: subsystems/load_split.yaml
+  epoch_order:
+    loc: "train_sft_colab.py:L128-L132"
+    desc: "Builds the epoch sample order: every record once, @example records repeated `upsample` times, shuffled."
+    file: subsystems/epoch_order.yaml
+  to_bit_tensors:
+    loc: "train_sft_colab.py:L141-L145"
+    desc: Converts byte rows + byte masks into 0/1 bit tensors and per-bit masks on DEVICE.
+    file: subsystems/to_bit_tensors.yaml
+  masked_bce_sum:
+    loc: "train_sft_colab.py:L155-L159"
+    desc: Sum of per-bit BCE over masked (body) bits only; caller divides by the total mask count.
+    file: subsystems/masked_bce_sum.yaml
+  evaluate_loss:
+    loc: "train_sft_colab.py:L170-L181"
+    children: [to_bit_tensors]
+    file: subsystems/evaluate_loss.yaml
+  lr_factor:
+    loc: "train_sft_colab.py:L194-L200"
+    desc: "Linear warm-up then cosine decay to min_ratio of the base LR, as a LambdaLR multiplier."
+    file: subsystems/lr_factor.yaml
+  train_sft:
+    loc: "train_sft_colab.py:L211-L260"
+    desc: "Prompt-masked SFT loop: micro-batch 16 x grad-accum 4, fp16 AMP, global mask-count normalisation, best-val checkpointing."
+    children: [lr_factor, epoch_order, to_bit_tensors, masked_bce_sum, evaluate_loss]
+    file: subsystems/train_sft.yaml
+  generate_bodies:
+    loc: "train_sft_colab.py:L273-L309"
+    file: subsystems/generate_bodies.yaml
+  score_bodies:
+    loc: "train_sft_colab.py:L334-L373"
+    desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
+    file: subsystems/score_bodies.yaml
+  evaluate_pass_at_1:
+    loc: "train_sft_colab.py:L383-L423"
+    desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
+    children: [score_bodies]
+    file: subsystems/evaluate_pass_at_1.yaml
 standalone_blocks:
   NamedReturnRewriter:
     loc: "build_sft_dataset.py:L283-L285"

@@ -1,9 +1,10 @@
 subsystem: __main__
-loc: "sandbox_worker.py:L169-L170"
+loc: "train_sft_colab.py:L475-L476"
 desc: "Top-level script entry point (if __name__ == '__main__')."
 blocks:
   main:
-    loc: "sandbox_worker.py:L149-L166"
+    loc: "train_sft_colab.py:L430-L472"
     subsystem: subsystems/main.yaml
-    group: "Sandbox | Entry"
-    desc: "CLI entry: dispatches exec/verify mode over a JSON task file and writes JSON results."
+    group: "Entry | CLI"
+    desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
+    constants: [HERE=Path(__file__).resolve().parent]

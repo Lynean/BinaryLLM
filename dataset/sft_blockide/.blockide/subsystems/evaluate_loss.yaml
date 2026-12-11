@@ -1,0 +1,26 @@
+subsystem: evaluate_loss
+loc: "train_sft_colab.py:L170-L181"
+blocks:
+  evaluate_loss__step_1:
+    loc: "train_sft_colab.py:L172-L173"
+    desc: Inline statements (L172-L173) inside evaluate_loss().
+  to_bit_tensors:
+    loc: "train_sft_colab.py:L141-L145"
+    subsystem: subsystems/to_bit_tensors.yaml
+    group: "Data | Sampling"
+    desc: Converts byte rows + byte masks into 0/1 bit tensors and per-bit masks on DEVICE.
+  evaluate_loss__step_2:
+    loc: "train_sft_colab.py:L177-L177"
+    desc: Inline statements (L177-L177) inside evaluate_loss().
+  evaluate_loss__step_3:
+    loc: "train_sft_colab.py:L178-L178"
+    desc: Inline statements (L178-L178) inside evaluate_loss().
+  evaluate_loss__step_4:
+    loc: "train_sft_colab.py:L179-L180"
+    desc: Inline statements (L179-L180) inside evaluate_loss().
+wires:
+  - "to_bit_tensors --(tensors → bits)--> evaluate_loss__step_2"
+  - "to_bit_tensors --(bit_mask → bit_mask)--> evaluate_loss__step_2"
+  - "to_bit_tensors --(bit_mask → bit_mask)--> evaluate_loss__step_3"
+  - "evaluate_loss__step_2 --(total → total)--> evaluate_loss__step_4"
+  - "evaluate_loss__step_3 --(count → count)--> evaluate_loss__step_4"

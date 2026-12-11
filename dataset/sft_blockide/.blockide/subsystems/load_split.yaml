@@ -1,0 +1,24 @@
+subsystem: load_split
+loc: "train_sft_colab.py:L112-L118"
+desc: "Loads one split (sft_<name>.bin + index) and returns padded bytes, masks and @example flags."
+constants: [BLOCK_BYTES=512]
+blocks:
+  load_split__step_1:
+    loc: "train_sft_colab.py:L113-L114"
+    group: "Data | Padding & Masking"
+    desc: Inline statements (L113-L114) inside load_split().
+  pad_records:
+    loc: "train_sft_colab.py:L90-L103"
+    subsystem: subsystems/pad_records.yaml
+    group: "Data | Padding & Masking"
+    desc: Pads every packed record to block_bytes and builds the byte-level loss mask (1 only on body + 0xFF).
+    constants: ["EXAMPLE_MARKER=b'# @example '"]
+  load_split__step_2:
+    loc: "train_sft_colab.py:L116-L117"
+    group: "Data | Padding & Masking"
+    desc: Inline statements (L116-L117) inside load_split().
+wires:
+  - "load_split__step_1 --(blob → blob)--> pad_records"
+  - "load_split__step_1 --(index → index)--> pad_records"
+  - "load_split__step_1 --(index → index)--> load_split__step_2"
+  - "pad_records --(padded → split)--> load_split__step_2"

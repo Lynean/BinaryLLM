@@ -1,37 +1,90 @@
 subsystem: main
-loc: "sandbox_worker.py:L149-L166"
-desc: "CLI entry: dispatches exec/verify mode over a JSON task file and writes JSON results."
+loc: "train_sft_colab.py:L430-L472"
+desc: "CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs."
+constants: [HERE=Path(__file__).resolve().parent]
 blocks:
   main__step_1:
-    loc: "sandbox_worker.py:L150-L152"
-    group: "Sandbox | Entry"
-    desc: Inline statements (L150-L152) inside main().
-  exec_task:
-    loc: "sandbox_worker.py:L90-L116"
-    subsystem: subsystems/exec_task.yaml
-    group: "Sandbox | Example Execution"
-    desc: Executes all candidate calls of one task twice (determinism check) and records literal-safe reprs.
-    constants: [MAX_REPR=200]
+    loc: "train_sft_colab.py:L431-L451"
+    group: "Entry | CLI"
+    desc: Inline statements (L431-L451) inside main().
+    constants: [HERE=Path(__file__).resolve().parent]
   main__step_2:
-    loc: "sandbox_worker.py:L157-L157"
-    group: "Sandbox | Entry"
-    desc: Inline statements (L157-L157) inside main().
-  verify_task:
-    loc: "sandbox_worker.py:L127-L142"
-    subsystem: subsystems/verify_task.yaml
-    group: "Sandbox | BlockIDE Verification"
-    desc: Re-verifies a formatted BlockIDE record with the real analyzer meta parser + spec_runner.
+    loc: "train_sft_colab.py:L453-L454"
+    group: "Entry | CLI"
+    desc: Inline statements (L453-L454) inside main().
   main__step_3:
-    loc: "sandbox_worker.py:L165-L165"
-    group: "Sandbox | Entry"
-    desc: Inline statements (L165-L165) inside main().
+    loc: "train_sft_colab.py:L455-L457"
+    group: "Entry | CLI"
+    desc: Inline statements (L455-L457) inside main().
+  load_model:
+    loc: "train_sft_colab.py:L68-L79"
+    subsystem: subsystems/load_model.yaml
+    group: "Setup | Model Loading"
+    desc: Builds BitLLM with the pre-training hyper-parameters and loads a state_dict checkpoint (strips torch.compile prefixes).
+    constants: ["MODEL_KW=dict(patch_size=16, d_global=512, d_local=192, n_global_layers=8, n_l..."]
+  load_split:
+    loc: "train_sft_colab.py:L112-L118"
+    subsystem: subsystems/load_split.yaml
+    group: "Data | Padding & Masking"
+    desc: "Loads one split (sft_<name>.bin + index) and returns padded bytes, masks and @example flags."
+    constants: [BLOCK_BYTES=512]
   main__step_4:
-    loc: "sandbox_worker.py:L166-L166"
-    group: "Sandbox | Entry"
-    desc: Inline statements (L166-L166) inside main().
+    loc: "train_sft_colab.py:L467-L468"
+    group: "Entry | CLI"
+    desc: Inline statements (L467-L468) inside main().
+  train_sft:
+    loc: "train_sft_colab.py:L211-L260"
+    subsystem: subsystems/train_sft.yaml
+    group: "Training | SFT Loop"
+    desc: "Prompt-masked SFT loop: micro-batch 16 x grad-accum 4, fp16 AMP, global mask-count normalisation, best-val checkpointing."
+    cells:
+      - "1 [L228-L235]: Draw grad_accum micro-batches up front so the loss is normalised by their total body-bit count"
+      - "2 [L236-L260]: Accumulate masked BCE gradients, clip, and step"
+  main__step_5:
+    loc: "train_sft_colab.py:L470-L470"
+    group: "Entry | CLI"
+    desc: Inline statements (L470-L470) inside main().
+  evaluate_pass_at_1:
+    loc: "train_sft_colab.py:L383-L423"
+    subsystem: subsystems/evaluate_pass_at_1.yaml
+    group: "Evaluation | Pass@1"
+    desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
+    constants: [BLOCK_BYTES=512]
 wires:
-  - "main__step_1 --(tasks → task)--> exec_task"
-  - "main__step_1 --(tasks → task)--> verify_task"
-  - "main__step_1 --(results → results)--> main__step_3"
-  - "main__step_1 --(tasks → task)--> main__step_3"
-  - "main__step_1 --(results → results)--> main__step_4"
+  - "main__step_3 --(data_dir → data_dir)--> load_split"
+  - "main__step_4 --(train → train)--> train_sft"
+  - "main__step_4 --(val → val)--> train_sft"
+  - "train_sft --(best_path → best)--> main__step_5"
+enable_gates:
+  - main__step_2 <- if args.smoke (from args)
+  - load_model <- if args.eval_only (from args)
+  - load_model <- else (from args)
+  - load_split <- else (from args)
+  - main__step_4 <- if args.smoke (from args)
+  - train_sft <- else (from args)
+  - main__step_5 <- else (from args)
+  - evaluate_pass_at_1 <- if not args.skip_eval (from args)
+global_state:
+  args:
+    writes:
+      - "main__step_2: write args"
+    reads:
+      - "main__step_2: read args"
+      - "main__step_3: read args"
+      - "load_model: read args"
+      - "train_sft: read args"
+      - "evaluate_pass_at_1: read args"
+  model:
+    writes:
+      - "main__step_5: write model"
+    reads:
+      - "train_sft: read model"
+      - "main__step_5: read model"
+      - "evaluate_pass_at_1: read model"
+  DEVICE:
+    writes:
+      - "train_sft: write DEVICE"
+    reads:
+      - "main__step_3: read DEVICE"
+      - "load_model: read DEVICE"
+      - "main__step_5: read DEVICE"

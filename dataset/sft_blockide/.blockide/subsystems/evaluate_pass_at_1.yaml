@@ -1,0 +1,56 @@
+subsystem: evaluate_pass_at_1
+loc: "train_sft_colab.py:L383-L423"
+desc: "Generates bodies for held-out BlockIDE leaf specs and reports Pass@1, stop-rate, syntax-valid rate and exact match."
+constants: [BLOCK_BYTES=512]
+blocks:
+  evaluate_pass_at_1__step_1:
+    loc: "train_sft_colab.py:L385-L391"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L385-L391) inside evaluate_pass_at_1().
+  evaluate_pass_at_1__step_2:
+    loc: "train_sft_colab.py:L394-L395"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L394-L395) inside evaluate_pass_at_1().
+    constants: [BLOCK_BYTES=512]
+  evaluate_pass_at_1__step_3:
+    loc: "train_sft_colab.py:L399-L400"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L399-L400) inside evaluate_pass_at_1().
+  evaluate_pass_at_1__step_4:
+    loc: "train_sft_colab.py:L403-L404"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L403-L404) inside evaluate_pass_at_1().
+  evaluate_pass_at_1__step_5:
+    loc: "train_sft_colab.py:L406-L406"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L406-L406) inside evaluate_pass_at_1().
+  score_bodies:
+    loc: "train_sft_colab.py:L334-L373"
+    subsystem: subsystems/score_bodies.yaml
+    group: "Evaluation | Pass@1"
+    desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
+    constants: [HERE=Path(__file__).resolve().parent]
+  evaluate_pass_at_1__step_6:
+    loc: "train_sft_colab.py:L408-L414"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L408-L414) inside evaluate_pass_at_1().
+  evaluate_pass_at_1__step_7:
+    loc: "train_sft_colab.py:L417-L418"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L417-L418) inside evaluate_pass_at_1().
+wires:
+  - "evaluate_pass_at_1__step_1 --(prompts → prompts)--> evaluate_pass_at_1__step_2"
+  - "evaluate_pass_at_1__step_1 --(order → idx)--> evaluate_pass_at_1__step_2"
+  - "evaluate_pass_at_1__step_1 --(recs → eval_recs)--> score_bodies"
+  - "evaluate_pass_at_1__step_3 --(bodies → bodies)--> score_bodies"
+  - "evaluate_pass_at_1__step_1 --(recs → recs)--> evaluate_pass_at_1__step_6"
+  - "score_bodies --(verdicts → verdicts)--> evaluate_pass_at_1__step_6"
+global_state:
+  syntax_ok:
+    writes:
+      - "evaluate_pass_at_1__step_4: write syntax_ok"
+      - "evaluate_pass_at_1__step_5: write syntax_ok"
+    reads:
+      - "evaluate_pass_at_1__step_4: read syntax_ok"
+      - "evaluate_pass_at_1__step_5: read syntax_ok"
+      - "evaluate_pass_at_1__step_6: read syntax_ok"

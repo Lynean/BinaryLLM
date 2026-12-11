@@ -1,0 +1,59 @@
+subsystem: score_bodies
+loc: "train_sft_colab.py:L334-L373"
+desc: "Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists)."
+constants: [HERE=Path(__file__).resolve().parent]
+blocks:
+  score_bodies__step_1:
+    loc: "train_sft_colab.py:L338-L338"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L338-L338) inside score_bodies().
+  score_bodies__step_2:
+    loc: "train_sft_colab.py:L339-L341"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L339-L341) inside score_bodies().
+    constants: [HERE=Path(__file__).resolve().parent]
+  score_bodies__step_3:
+    loc: "train_sft_colab.py:L345-L345"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L345-L345) inside score_bodies().
+  score_bodies__step_4:
+    loc: "train_sft_colab.py:L347-L347"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L347-L347) inside score_bodies().
+  score_bodies__step_5:
+    loc: "train_sft_colab.py:L351-L354"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L351-L354) inside score_bodies().
+  score_bodies__step_6:
+    loc: "train_sft_colab.py:L356-L356"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L356-L356) inside score_bodies().
+  score_bodies__step_7:
+    loc: "train_sft_colab.py:L358-L358"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L358-L358) inside score_bodies().
+  dict_subset_match:
+    loc: "train_sft_colab.py:L320-L325"
+    group: "Evaluation | Pass@1"
+    desc: "spec_runner-compatible equality: dict expectations match as subsets, everything else by ==."
+  score_bodies__step_8:
+    loc: "train_sft_colab.py:L371-L371"
+    group: "Evaluation | Pass@1"
+    desc: Inline statements (L371-L371) inside score_bodies().
+wires:
+  - "score_bodies__step_2 --(mode → mode)--> score_bodies__step_5"
+  - "score_bodies__step_2 --(block_ide → block_ide)--> score_bodies__step_5"
+  - "score_bodies__step_5 --(cmd → cmd)--> score_bodies__step_6"
+  - "dict_subset_match --(ok → ok)--> score_bodies__step_8"
+enable_gates:
+  - "score_bodies__step_3 <- if mode == 'verify' (from score_bodies__step_2)"
+  - score_bodies__step_4 <- else (from score_bodies__step_2)
+  - dict_subset_match <- else (from score_bodies__step_2)
+global_state:
+  tasks:
+    writes:
+      - "score_bodies__step_3: write tasks"
+      - "score_bodies__step_4: write tasks"
+    reads:
+      - "score_bodies__step_3: read tasks"
+      - "score_bodies__step_4: read tasks"

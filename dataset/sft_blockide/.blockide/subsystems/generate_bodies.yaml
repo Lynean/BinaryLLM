@@ -1,0 +1,53 @@
+subsystem: generate_bodies
+loc: "train_sft_colab.py:L273-L309"
+constants: [EOF_BYTE=255, BLOCK_BYTES=512]
+blocks:
+  generate_bodies__step_1:
+    loc: "train_sft_colab.py:L274-L278"
+    desc: Inline statements (L274-L278) inside generate_bodies().
+    constants: [BLOCK_BYTES=512]
+  generate_bodies__step_2:
+    loc: "train_sft_colab.py:L280-L282"
+    desc: Inline statements (L280-L282) inside generate_bodies().
+  generate_bodies__step_3:
+    loc: "train_sft_colab.py:L283-L285"
+    desc: Inline statements (L283-L285) inside generate_bodies().
+  generate_bodies__step_4:
+    loc: "train_sft_colab.py:L290-L296"
+    desc: Inline statements (L290-L296) inside generate_bodies().
+  generate_bodies__step_5:
+    loc: "train_sft_colab.py:L300-L301"
+    desc: Inline statements (L300-L301) inside generate_bodies().
+  generate_bodies__step_6:
+    loc: "train_sft_colab.py:L302-L302"
+    desc: Inline statements (L302-L302) inside generate_bodies().
+  generate_bodies__step_7:
+    loc: "train_sft_colab.py:L303-L304"
+    desc: Inline statements (L303-L304) inside generate_bodies().
+  generate_bodies__step_8:
+    loc: "train_sft_colab.py:L306-L308"
+    desc: Inline statements (L306-L308) inside generate_bodies().
+    constants: [EOF_BYTE=255]
+wires:
+  - "generate_bodies__step_1 --(B → B)--> generate_bodies__step_3"
+  - "generate_bodies__step_3 --(rows → rows)--> generate_bodies__step_4"
+  - "generate_bodies__step_3 --(done → done)--> generate_bodies__step_4"
+  - "generate_bodies__step_3 --(done → done)--> generate_bodies__step_5"
+  - "generate_bodies__step_3 --(rows → idx)--> generate_bodies__step_5"
+  - "generate_bodies__step_3 --(stop → stop)--> generate_bodies__step_6"
+  - "generate_bodies__step_7 --(out → out)--> generate_bodies__step_8"
+  - "generate_bodies__step_7 --(bodies → bodies)--> generate_bodies__step_8"
+global_state:
+  bits:
+    writes:
+      - "generate_bodies__step_2: write bits"
+    reads:
+      - "generate_bodies__step_5: read bits"
+      - "generate_bodies__step_7: read bits"
+  cur:
+    writes:
+      - "generate_bodies__step_2: write cur"
+    reads:
+      - "generate_bodies__step_3: read cur"
+      - "generate_bodies__step_6: read cur"
+      - "generate_bodies__step_8: read cur"
