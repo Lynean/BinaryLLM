@@ -53,6 +53,9 @@ SAFE_MODULES = {
     "math", "re", "string", "collections", "itertools", "functools", "heapq", "bisect",
     "statistics", "datetime", "operator", "fractions", "decimal", "json", "copy", "typing",
     "random", "cmath", "numbers", "array", "textwrap", "unicodedata", "calendar",
+    # pure stdlib added for generated multi-library tasks (dotted entries allow only that submodule)
+    "csv", "urllib.parse", "binascii", "base64", "hashlib", "hmac", "struct", "html", "difflib", "zlib",
+    "enum", "dataclasses", "abc", "graphlib", "ipaddress", "string", "pprint", "colorsys",
 }
 FORBIDDEN_NAMES = {
     "open", "input", "print", "exec", "eval", "compile", "__import__", "globals", "locals",

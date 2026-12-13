@@ -15,7 +15,7 @@ Colab layout (all files in one Drive folder, default /content/drive/MyDrive/BitL
     !python train_sft_colab.py --eval-only      # Pass@1 of bitllm_agent2_sft.pt only
 
 Training contract:
-    * every record is right-padded to BLOCK_BYTES = 512 (4096 bits, a multiple of patch_size = 16)
+    * every record is right-padded to BLOCK_BYTES = 512 by default (--block-bytes 768 for generated multi-language data)
     * loss_mask = 0 on the prompt [0, body_start) and padding [record_end, 512);
       loss_mask = 1 only on the body [body_start, record_end), which includes exactly one 0xFF stop byte
     * micro-batch 16 x grad-accum 4 (effective 64) with fp16 AMP to fit a T4
@@ -26,10 +26,12 @@ import argparse
 import importlib.util
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -40,8 +42,10 @@ HERE = Path(__file__).resolve().parent
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BLOCK_BYTES = 512
 EOF_BYTE = 0xFF
+GEN_ROWS = 128  # rows generated together by bitllm_batch.py
 EXAMPLE_MARKER = b"# @example "
 MODEL_KW = dict(patch_size=16, d_global=512, d_local=192, n_global_layers=8, n_local_layers=2, n_heads=8)
+AMP_DTYPE = torch.bfloat16 if DEVICE == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
 
 
 # @desc Imports the BitLLM class from train_colab_v3.py found next to this script, in its parent, or in dataset/v3.
@@ -60,20 +64,38 @@ def import_bitllm_class():
     return bitllm_cls
 
 
-# @desc Builds BitLLM with the pre-training hyper-parameters and loads a state_dict checkpoint (strips torch.compile prefixes).
+# @desc Reads the model hyper-parameters from the weight shapes, so 27M, 52M and 88M checkpoints all load without flags.
+# @in state: dict - Model state_dict
+# @out kw: dict - BitLLM constructor arguments (every config uses 64 dimensions per global head)
+# @group Setup | Model Loading
+# @color purple
+def infer_model_kw(state):
+    d_local, d_global = state["decoder.global_proj.weight"].shape
+    kw = dict(patch_size=state["decoder.bit_pos.weight"].shape[0], d_global=d_global, d_local=d_local,
+              n_global_layers=len({k.split(".")[1] for k in state if k.startswith("blocks.")}),
+              n_local_layers=len({k.split(".")[2] for k in state if k.startswith("decoder.blocks.")}),
+              n_heads=d_global // 64)
+    return kw
+
+
+# @desc Builds BitLLM to match a checkpoint (plain state_dict or pretrain_v4.py format) and loads it (strips torch.compile prefixes).
 # @in ckpt_path: Path - Checkpoint path; if missing and allow_random is True the model stays randomly initialised
 # @in allow_random: bool - Permit random init (CPU smoke tests only)
 # @out model: BitLLM - Model on DEVICE
 # @group Setup | Model Loading
 # @color purple
 def load_model(ckpt_path, allow_random=False):
-    model = import_bitllm_class()(**MODEL_KW).to(DEVICE)
+    bitllm_cls = import_bitllm_class()
     if ckpt_path.exists():
-        state = torch.load(ckpt_path, map_location=DEVICE)
+        state = torch.load(ckpt_path, map_location="cpu")
+        state = state["model"] if "model" in state else state
         state = {k.removeprefix("_orig_mod."): v for k, v in state.items()}
+        kw = infer_model_kw(state)
+        model = bitllm_cls(max_patches=1024 * 8 // kw["patch_size"], **kw).to(DEVICE)
         model.load_state_dict(state)
-        print(f"Loaded weights from {ckpt_path}")
+        print(f"Loaded weights from {ckpt_path} | {kw}")
     elif allow_random:
+        model = bitllm_cls(**MODEL_KW).to(DEVICE)
         print(f"[warn] {ckpt_path} not found -> RANDOM init (smoke test only)")
     else:
         raise FileNotFoundError(ckpt_path)
@@ -174,7 +196,7 @@ def evaluate_loss(model, split, batch_size):
     total, count = 0.0, 0.0
     for i in range(0, len(data), batch_size):
         bits, bit_mask = to_bit_tensors(data[i : i + batch_size], mask[i : i + batch_size])
-        with torch.autocast("cuda", dtype=torch.float16, enabled=DEVICE == "cuda"):
+        with torch.autocast("cuda", dtype=AMP_DTYPE, enabled=DEVICE == "cuda"):
             total += masked_bce_sum(model, bits, bit_mask).item()
         count += bit_mask.sum().item()
     model.train()
@@ -239,7 +261,7 @@ def train_sft(model, train, val, args):
         step_loss = 0.0
         for idx in micro:
             bits, bit_mask = to_bit_tensors(data[idx], mask[idx])
-            with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+            with torch.autocast("cuda", dtype=AMP_DTYPE, enabled=use_amp):
                 loss = masked_bce_sum(model, bits, bit_mask) / n_mask_bits
             scaler.scale(loss).backward()
             step_loss += loss.item()
@@ -286,7 +308,7 @@ def generate_bodies(model, prompts, max_new_bytes, temperature=0.0):
     rows = torch.arange(B, device=DEVICE)
     while not bool(done.all()):
         span = int(((cur[~done].max() + 1 + K - 1) // K) * K)  # only run the model up to the furthest cursor
-        with torch.autocast("cuda", dtype=torch.float16, enabled=DEVICE == "cuda"):
+        with torch.autocast("cuda", dtype=AMP_DTYPE, enabled=DEVICE == "cuda"):
             logits = model(bits[:, :span].contiguous())
         lg = logits[rows, cur.clamp(max=span - 1)].float()
         nxt = (lg > 0).long() if temperature <= 0 else torch.bernoulli(torch.sigmoid(lg / temperature)).long()
@@ -310,19 +332,19 @@ def generate_bodies(model, prompts, max_new_bytes, temperature=0.0):
     return bodies
 
 
-# @desc Imports KVCacheBitGenerator from bitllm_fast.py (next to this script or in dataset/v3); None if unavailable.
-# @out gen_cls: type - KVCacheBitGenerator class or None
+# @desc Imports BatchedBitGenerator (bitllm_batch.py) or, failing that, KVCacheBitGenerator (bitllm_fast.py); None if unavailable.
+# @out gen_cls: type - Generator class or None
 # @group Inference | Fast KV-Cache Generation
 # @color green
 def import_fast_generator():
     gen_cls = None
-    for d in (HERE, HERE.parent / "v3"):
-        path = d / "bitllm_fast.py"
-        if path.exists():
-            spec = importlib.util.spec_from_file_location("bitllm_fast", str(path))
+    for name, cls in (("bitllm_batch", "BatchedBitGenerator"), ("bitllm_fast", "KVCacheBitGenerator")):
+        path = next((d / f"{name}.py" for d in (HERE, HERE.parent / "v3") if (d / f"{name}.py").exists()), None)
+        if path is not None:
+            spec = importlib.util.spec_from_file_location(name, str(path))
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            gen_cls = mod.KVCacheBitGenerator
+            gen_cls = getattr(mod, cls)
             break
     return gen_cls
 
@@ -339,6 +361,15 @@ def import_fast_generator():
 # @color green
 def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0, top_p=1.0):
     gen = gen_cls(model)
+    if gen_cls.__name__ == "BatchedBitGenerator":
+        order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))  # similar lengths share a batch
+        bodies = [None] * len(prompts)
+        for start in range(0, len(order), GEN_ROWS):
+            idx = order[start : start + GEN_ROWS]
+            outs = gen.generate([prompts[i] for i in idx], max_new_bytes, temperature, top_p, BLOCK_BYTES, EOF_BYTE)
+            for i, o in zip(idx, outs):
+                bodies[i] = o
+        return bodies
     bodies = []
     for p in prompts:
         n_new = max(0, min(max_new_bytes, BLOCK_BYTES - len(p)))
@@ -365,7 +396,7 @@ def dict_subset_match(actual, expected):
     return ok
 
 
-# @desc Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists).
+# @desc Scores generated bodies by executing every @example row in sandbox_worker.py (spec_runner mode when block_ide_poc exists and no invented library is needed).
 # @in eval_recs: list - sft_eval.jsonl records (prompt, func_name, examples)
 # @in bodies: list - Generated body texts
 # @out verdicts: list - True per record when all @example rows pass
@@ -377,27 +408,30 @@ def score_bodies(eval_recs, bodies):
     if worker is None:
         raise FileNotFoundError("sandbox_worker.py must sit next to train_sft_colab.py")
     block_ide = HERE.parent.parent / "block_ide_poc" / "ide"
-    mode = "verify" if block_ide.exists() else "exec"
+    mode = "verify" if block_ide.exists() and not any(r.get("libs") for r in eval_recs) else "exec"
     tasks = []
     for i, (r, body) in enumerate(zip(eval_recs, bodies)):
         sig = r["prompt"].rstrip("\n").splitlines()[-1]
         if mode == "verify":
             tasks.append({"id": i, "func_name": r["func_name"], "module_src": r["prompt"] + body})
         else:
-            tasks.append({"id": i, "src": sig + "\n" + body, "calls": [e["call"] for e in r["examples"]]})
-    results = {}
+            tasks.append({"id": i, "src": sig + "\n" + body, "calls": [e["call"] for e in r["examples"]],
+                          "libs": r.get("libs")})
     with tempfile.TemporaryDirectory() as td:
-        for i, task in enumerate(tasks):  # one subprocess per sample: generated code may hang or crash
-            tin, tout = Path(td) / "t.json", Path(td) / "o.json"
-            tout.unlink(missing_ok=True)
+        def run_one(item):  # one subprocess per sample: generated code may hang or crash
+            i, task = item
+            tin, tout, res = Path(td) / f"t{i}.json", Path(td) / f"o{i}.json", None
             tin.write_text(json.dumps([task]), encoding="utf-8")
             cmd = [sys.executable, "-I", str(worker), mode, str(tin), str(tout)] + ([str(block_ide)] if mode == "verify" else [])
             try:
                 subprocess.run(cmd, capture_output=True, timeout=20, cwd=td)
-                if tout.exists():
-                    results[i] = json.loads(tout.read_text(encoding="utf-8"))[str(i)]
-            except subprocess.TimeoutExpired:
+                res = json.loads(tout.read_text(encoding="utf-8"))[str(i)] if tout.exists() else None
+            except (subprocess.TimeoutExpired, json.JSONDecodeError):
                 pass
+            return i, res
+
+        with ThreadPoolExecutor(max(2, os.cpu_count() or 2)) as pool:
+            results = dict(pool.map(run_one, enumerate(tasks)))
     verdicts = []
     for i, r in enumerate(eval_recs):
         res = results.get(i)
@@ -456,13 +490,15 @@ def evaluate_pass_at_1(model, eval_path, args):
     import ast  # noqa: PLC0415
     recs = [json.loads(line) for line in eval_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     recs = recs[: args.eval_limit] if args.eval_limit else recs
-    hdr = bytes([0xA9]) + b"<blockide>\n"
+    manifest = eval_path.parent / "manifest.json"
+    tag = json.loads(manifest.read_text(encoding="utf-8")).get("tag", "<blockide>\n") if manifest.exists() else "<blockide>\n"
+    hdr = bytes([0xA9]) + tag.encode("utf-8")
     prompts = [hdr + r["prompt"].encode("utf-8") for r in recs]
     order = np.argsort([len(p) for p in prompts])  # similar lengths per batch -> less wasted span
     gens = [None] * len(recs)
     t0 = time.time()
     gen_cls = import_fast_generator() if args.gen == "fast" else None
-    print(f"[generate] {'KV-Cache + Byte Head (bitllm_fast.py)' if gen_cls else 'batched full-recompute'} decoding")
+    print(f"[generate] {gen_cls.__name__ if gen_cls else 'batched full-recompute'} decoding")
     for i in range(0, len(order), args.eval_batch):
         idx = order[i : i + args.eval_batch]
         batch_prompts = [prompts[j] for j in idx]
@@ -494,7 +530,8 @@ def evaluate_pass_at_1(model, eval_path, args):
         for j in range(1, args.samples + 1):
             report[f"pass@{j}"] = sum(1 for a in first_pass if a is not None and a < j) / n
         report["sample_temperature"], report["top_p"] = args.sample_temperature, args.top_p
-    out_path = Path(args.out).with_suffix(".eval.jsonl")
+    suffix = "" if eval_path.name == "sft_eval.jsonl" else "." + eval_path.stem.replace("sft_eval_", "")
+    out_path = Path(args.out).with_suffix(f"{suffix}.eval.jsonl")
     with open(out_path, "w", encoding="utf-8") as f:
         for r, body, g, ok, fp, pb in zip(recs, bodies, gens, verdicts, first_pass, passing):
             f.write(json.dumps({"func_name": r["func_name"], "prompt": r["prompt"], "generated": body,
@@ -507,11 +544,37 @@ def evaluate_pass_at_1(model, eval_path, args):
     return report
 
 
+# @desc Samples bodies for every spec without running them; non-Python languages are verified later by score_multilang.py.
+# @in model: BitLLM - Model
+# @in eval_path: Path - sft_eval_<lang>.jsonl
+# @in args: Namespace - samples, sample_temperature, top_p, max_new_bytes, eval_limit, out
+# @out out_path: Path - JSON lines with "samples" (the first one is greedy)
+# @group Evaluation | Generate Only
+# @color green
+def generate_only(model, eval_path, args):
+    recs = [json.loads(line) for line in eval_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    recs = recs[: args.eval_limit] if args.eval_limit else recs
+    gen_cls, t0 = import_fast_generator(), time.time()
+    out_path = Path(args.out).with_suffix(f".{eval_path.stem.replace('sft_eval_', '')}.gens.jsonl")
+    tags = ["<blockide>\n" if r.get("lang", "python") == "python" else f"<blockide:{r['lang']}>\n" for r in recs]
+    prompts = [bytes([0xA9]) + (tag + r["prompt"]).encode("utf-8") for tag, r in zip(tags, recs)]
+    rounds = [generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes)]
+    for _ in range(args.samples - 1):
+        rounds.append(generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes, args.sample_temperature, args.top_p))
+    for i, r in enumerate(recs):
+        r["samples"], r["reference"] = [g[i][0].decode("utf-8", errors="replace") for g in rounds], r.pop("body")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
+    print(f"[gen-only] {len(recs)} specs x {args.samples} samples | {time.time() - t0:.0f}s -> {out_path}", flush=True)
+    return out_path
+
+
 # @desc CLI entry: load pre-trained BitLLM -> prompt-masked SFT -> Pass@1 on held-out BlockIDE leaf specs.
 # @entry
 # @group Entry | CLI
 # @color slate
 def main():
+    global BLOCK_BYTES
     ap = argparse.ArgumentParser(description="Prompt-masked SFT of BitLLM into BlockIDE Agent 2")
     ap.add_argument("--data-dir", default=str(HERE if (HERE / "sft_train.bin").exists() else HERE / "out"))
     ap.add_argument("--pretrained", default=str(HERE / "bitllm_omni_v3_rope.pt"))
@@ -525,25 +588,40 @@ def main():
     ap.add_argument("--upsample", type=int, default=2, help="Multiplicity of @example train records per epoch")
     ap.add_argument("--eval-every", type=int, default=50)
     ap.add_argument("--eval-limit", type=int, default=0, help="Only score the first N eval specs (0 = all)")
-    ap.add_argument("--eval-batch", type=int, default=32)
-    ap.add_argument("--max-new-bytes", type=int, default=320)
+    ap.add_argument("--eval-batch", type=int, default=128)
+    ap.add_argument("--max-new-bytes", type=int, default=480)
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy (standard Pass@1)")
     ap.add_argument("--samples", type=int, default=1, help="k for Pass@k: greedy attempt + (k-1) sampled retries of failing specs")
     ap.add_argument("--sample-temperature", type=float, default=0.7, help="Byte temperature of the retry attempts")
     ap.add_argument("--top-p", type=float, default=0.95, help="Byte nucleus mass of the retry attempts")
     ap.add_argument("--gen", choices=["fast", "batched"], default="fast",
                     help="fast = KV-Cache + Byte Head (needs bitllm_fast.py); batched = old full-recompute bit decoding")
+    ap.add_argument("--eval-file", default="sft_eval.jsonl",
+                    help="Eval spec file inside --data-dir (e.g. sft_eval_gen.jsonl)")
     ap.add_argument("--eval-only", action="store_true", help="Skip training; evaluate --out (or --pretrained if --out is missing)")
     ap.add_argument("--skip-eval", action="store_true")
+    ap.add_argument("--gen-only", nargs="*", default=None, metavar="EVAL_FILE",
+                    help="Load --out and only sample bodies for these eval files (scored later by score_multilang.py)")
     ap.add_argument("--smoke", action="store_true", help="CPU smoke test: random init allowed, 2 steps, 4 eval specs")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--block-bytes", type=int, default=BLOCK_BYTES,
+                    help="Padded record window in bytes (even, <= 1024 = max_patches * 2); 768 keeps 94%% of generated tasks")
     args = ap.parse_args()
+    if args.block_bytes % 2 or not 64 <= args.block_bytes <= 1024:
+        raise SystemExit("--block-bytes must be even and within 64..1024")
+    BLOCK_BYTES = args.block_bytes
     if args.smoke:
         args.max_steps, args.eval_every, args.eval_limit, args.max_new_bytes = 2, 1, 4, 4
         args.batch_size, args.grad_accum, args.eval_batch = 2, 2, 4
     torch.manual_seed(args.seed)
     data_dir = Path(args.data_dir)
     print(f"Device: {DEVICE} | data: {data_dir}")
+
+    if args.gen_only:
+        model = load_model(Path(args.out), allow_random=args.smoke)
+        for name in args.gen_only:
+            generate_only(model, data_dir / name, args)
+        return
 
     if args.eval_only:
         ckpt = Path(args.out) if Path(args.out).exists() else Path(args.pretrained)
@@ -558,7 +636,7 @@ def main():
         best = train_sft(model, train, val, args)
         model.load_state_dict(torch.load(best, map_location=DEVICE))
     if not args.skip_eval:
-        evaluate_pass_at_1(model, data_dir / "sft_eval.jsonl", args)
+        evaluate_pass_at_1(model, data_dir / args.eval_file, args)
 
 
 if __name__ == "__main__":

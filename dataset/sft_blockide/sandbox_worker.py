@@ -17,6 +17,7 @@ import io
 import json
 import sys
 import tempfile
+import types
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -24,6 +25,9 @@ SAFE_MODULES = {
     "math", "re", "string", "collections", "itertools", "functools", "heapq", "bisect",
     "statistics", "datetime", "operator", "fractions", "decimal", "json", "copy", "typing",
     "random", "cmath", "numbers", "array", "textwrap", "unicodedata", "calendar",
+    # pure stdlib added for generated multi-library tasks (dotted entries allow only that submodule)
+    "csv", "urllib.parse", "binascii", "base64", "hashlib", "hmac", "struct", "html", "difflib", "zlib",
+    "enum", "dataclasses", "abc", "graphlib", "ipaddress", "string", "pprint", "colorsys",
 }
 BLOCKED_BUILTINS = {"open", "input", "print", "exec", "eval", "compile", "exit", "quit",
                     "breakpoint", "help", "globals", "locals", "vars", "memoryview"}
@@ -37,25 +41,40 @@ class BudgetExceeded(Exception):
 
 # @desc Builds a restricted __import__ that only allows whitelisted pure stdlib modules.
 # @in real_import: callable - The original builtins.__import__
+# @in extra: dict - Optional name -> injected module (task-local invented libraries)
 # @out guarded_import: callable - Import hook raising ImportError for non-whitelisted modules
 # @group Sandbox | Execution Guards
 # @color red
-def make_guarded_import(real_import):
+def make_guarded_import(real_import, extra=None):
     def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
-        if name.split(".")[0] not in SAFE_MODULES:
-            raise ImportError(f"module '{name}' is not allowed in sandbox")
+        if extra and name in extra:
+            return extra[name]
+        targets = [name] + [f"{name}.{f}" for f in (fromlist or ()) if f != "*"]
+        for target in targets:
+            parts = target.split(".")
+            if level or not any(".".join(parts[:i]) in SAFE_MODULES for i in range(1, len(parts) + 1)):
+                # `from urllib import parse` checks urllib.parse; `urllib.request` stays blocked
+                if target == name and fromlist and any(f"{name}.{f}" in SAFE_MODULES for f in fromlist):
+                    continue
+                raise ImportError(f"module '{target}' is not allowed in sandbox")
         return real_import(name, globals, locals, fromlist, level)
     return guarded_import
 
 
 # @desc Builds a fresh globals dict with blocked side-effect builtins removed and a guarded import.
+# @in libs: dict - Optional name -> source of an invented library, built in its own sandbox and injected as a module
 # @out sandbox_globals: dict - Globals dict for exec() of untrusted dataset functions
 # @group Sandbox | Execution Guards
 # @color red
-def make_sandbox_globals():
+def make_sandbox_globals(libs=None):
+    modules = {}
+    for lib_name, lib_src in (libs or {}).items():
+        lib_env = make_sandbox_globals()
+        exec(lib_src, lib_env)  # noqa: S102 - same guards as the task code
+        modules[lib_name] = types.SimpleNamespace(**{k: v for k, v in lib_env.items() if not k.startswith("_")})
     safe_builtins = {k: v for k, v in vars(builtins).items() if k not in BLOCKED_BUILTINS}
-    safe_builtins["__import__"] = make_guarded_import(builtins.__import__)
-    sandbox_globals = {"__builtins__": safe_builtins, "__name__": "_sft_sandbox"}
+    safe_builtins["__import__"] = make_guarded_import(builtins.__import__, modules)
+    sandbox_globals = {"__builtins__": safe_builtins, "__name__": "_sft_sandbox", **modules}
     return sandbox_globals
 
 
@@ -95,7 +114,7 @@ def exec_task(task):
         try:
             reprs = []
             for _ in range(2):
-                env = make_sandbox_globals()
+                env = make_sandbox_globals(task.get("libs"))
                 with redirect_stdout(sink), redirect_stderr(sink):
                     exec(task["src"], env)  # noqa: S102
                     value = run_with_budget(call, env)
