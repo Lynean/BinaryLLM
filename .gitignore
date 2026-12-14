@@ -27,3 +27,14 @@ Thumbs.db
 # Phase 1 SFT build outputs (regenerate with dataset/sft_blockide/build_sft_dataset.py)
 dataset/sft_blockide/out/
 dataset/blockide_gen/out/
+
+# Stage 0-3 Wasm build outputs, generation logs, and local handoffs
+dataset/wasm/out/
+dataset/wasm/bit_gym/
+dataset/wasm/stage2_ab/
+dataset/wasm/stage3_selfplay/
+*.gens.jsonl
+*.bin
+*.npy
+ANTIGRAVITY_HANDOFF.md
+CLAUDE_HANDOFF.md

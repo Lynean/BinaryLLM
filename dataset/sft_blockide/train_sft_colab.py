@@ -349,34 +349,45 @@ def import_fast_generator():
     return gen_cls
 
 
-# @desc Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF.
-# @in gen_cls: type - KVCacheBitGenerator class
+# @desc Generates each body with the KV-Cache + exact Byte Head generator (greedy byte argmax at temperature 0) until 0xFF or 2-byte length.
+# @in gen_cls: type - KVCacheBitGenerator or BatchedBitGenerator class
 # @in model: BitLLM - Model
 # @in prompts: list - Prompt byte strings
-# @in max_new_bytes: int - Cap on generated body bytes per prompt (also bounded by the 512 B window)
+# @in max_new_bytes: int - Cap on generated body bytes per prompt (also bounded by BLOCK_BYTES)
 # @in temperature: float - Byte temperature (0 = greedy)
 # @in top_p: float - Byte nucleus mass for sampled attempts (1.0 = off)
-# @out bodies: list - (body_bytes_without_eof, stopped_with_0xFF) per prompt
+# @in length_prefixed: bool - If True, stop by 2-byte big-endian length header (binary/wasm mode)
+# @out bodies: list - (payload_bytes, stopped_cleanly) per prompt
 # @group Inference | Fast KV-Cache Generation
 # @color green
-def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0, top_p=1.0):
+def generate_bodies_fast(gen_cls, model, prompts, max_new_bytes, temperature=0.0, top_p=1.0, length_prefixed=False):
     gen = gen_cls(model)
     if gen_cls.__name__ == "BatchedBitGenerator":
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))  # similar lengths share a batch
         bodies = [None] * len(prompts)
         for start in range(0, len(order), GEN_ROWS):
             idx = order[start : start + GEN_ROWS]
-            outs = gen.generate([prompts[i] for i in idx], max_new_bytes, temperature, top_p, BLOCK_BYTES, EOF_BYTE)
+            outs = gen.generate([prompts[i] for i in idx], max_new_bytes, temperature, top_p, BLOCK_BYTES,
+                                EOF_BYTE, length_prefixed=length_prefixed)
             for i, o in zip(idx, outs):
                 bodies[i] = o
         return bodies
     bodies = []
     for p in prompts:
         n_new = max(0, min(max_new_bytes, BLOCK_BYTES - len(p)))
-        gen_bytes = gen.generate(p, n_new, temperature, mode="byte", max_ctx_bytes=BLOCK_BYTES, stop=bytes([EOF_BYTE]),
-                                 top_p=top_p)[len(p):]
-        stopped = gen_bytes.endswith(bytes([EOF_BYTE]))
-        bodies.append((gen_bytes[:-1] if stopped else gen_bytes, stopped))
+        gen_bytes = gen.generate(p, n_new, temperature, mode="byte", max_ctx_bytes=BLOCK_BYTES,
+                                 stop=None if length_prefixed else bytes([EOF_BYTE]),
+                                 top_p=top_p, length_prefixed=length_prefixed)[len(p):]
+        if length_prefixed:
+            if len(gen_bytes) >= 2:
+                exp_len = (gen_bytes[0] << 8) | gen_bytes[1]
+                payload = gen_bytes[2:]
+                bodies.append((payload, len(payload) == exp_len))
+            else:
+                bodies.append((b"", False))
+        else:
+            stopped = gen_bytes.endswith(bytes([EOF_BYTE]))
+            bodies.append((gen_bytes[:-1] if stopped else gen_bytes, stopped))
     return bodies
 
 
@@ -555,17 +566,26 @@ def generate_only(model, eval_path, args):
     recs = [json.loads(line) for line in eval_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     recs = recs[: args.eval_limit] if args.eval_limit else recs
     gen_cls, t0 = import_fast_generator(), time.time()
+    is_wasm = bool(recs and "wasm_hex" in recs[0])
     out_path = Path(args.out).with_suffix(f".{eval_path.stem.replace('sft_eval_', '')}.gens.jsonl")
-    tags = ["<blockide>\n" if r.get("lang", "python") == "python" else f"<blockide:{r['lang']}>\n" for r in recs]
-    prompts = [bytes([0xA9]) + (tag + r["prompt"]).encode("utf-8") for tag, r in zip(tags, recs)]
-    rounds = [generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes)]
+    if is_wasm:
+        prompts = [bytes([0xAA]) + ("<blockide:wasm>\n" + r["prompt"]).encode("utf-8") for r in recs]
+    else:
+        tags = ["<blockide>\n" if r.get("lang", "python") == "python" else f"<blockide:{r['lang']}>\n" for r in recs]
+        prompts = [bytes([0xA9]) + (tag + r["prompt"]).encode("utf-8") for tag, r in zip(tags, recs)]
+    rounds = [generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes, length_prefixed=is_wasm)]
     for _ in range(args.samples - 1):
-        rounds.append(generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes, args.sample_temperature, args.top_p))
+        rounds.append(generate_bodies_fast(gen_cls, model, prompts, args.max_new_bytes,
+                                           args.sample_temperature, args.top_p, length_prefixed=is_wasm))
     for i, r in enumerate(recs):
-        r["samples"], r["reference"] = [g[i][0].decode("utf-8", errors="replace") for g in rounds], r.pop("body")
+        if is_wasm:
+            r["samples_hex"] = [g[i][0].hex() for g in rounds]
+            r["stopped"] = [bool(g[i][1]) for g in rounds]
+        else:
+            r["samples"], r["reference"] = [g[i][0].decode("utf-8", errors="replace") for g in rounds], r.pop("body")
     with open(out_path, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
-    print(f"[gen-only] {len(recs)} specs x {args.samples} samples | {time.time() - t0:.0f}s -> {out_path}", flush=True)
+    print(f"[gen-only] {len(recs)} specs x {args.samples} samples ({'wasm hex' if is_wasm else 'utf8'}) | {time.time() - t0:.0f}s -> {out_path}", flush=True)
     return out_path
 
 

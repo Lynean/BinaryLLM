@@ -3,1713 +3,1659 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BitLLM Dễ Hiểu Như Cho Em Bé — Sổ tay Tương tác</title>
+  <title>BitLLM × BlockIDE — Infinite Canvas Handbook</title>
   <style>
     :root {
-      --bg: #080d1a;
-      --panel: #10182f;
-      --panel-2: #162140;
-      --border: #253563;
+      --bg: #070b14;
+      --grid-dot: rgba(148, 163, 184, 0.16);
+      --card: rgba(15, 23, 42, 0.94);
+      --card-2: rgba(22, 33, 62, 0.96);
+      --border: #26375f;
+      --border-hi: #4f7cff;
       --text: #eef3ff;
-      --muted: #a4b3da;
+      --muted: #9fb0d6;
+      --dim: #6f82ad;
+      --cyan: #38bdf8;
       --blue: #60a5fa;
+      --purple: #a78bfa;
+      --pink: #f472b6;
       --green: #34d399;
       --yellow: #fbbf24;
-      --pink: #f472b6;
-      --purple: #a78bfa;
+      --orange: #fb923c;
       --red: #fb7185;
-      --cyan: #38bdf8;
-      --code-bg: #060a14;
-      --radius: 16px;
+      --code-bg: #050811;
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+      --radius: 18px;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
+    html, body {
       margin: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 85% 5%, #182652 0%, var(--bg) 50%);
-      color: var(--text);
-      line-height: 1.78;
-      font-size: 15.5px;
-    }
-
-    #progressBar {
-      position: fixed;
-      top: 0; left: 0;
-      height: 4px;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
-      z-index: 100;
-      transition: width 0.1s linear;
-    }
-
-    .layout {
-      display: grid;
-      grid-template-columns: 290px 1fr;
-      min-height: 100vh;
-    }
-
-    aside {
-      background: rgba(8, 13, 26, 0.94);
-      border-right: 1px solid var(--border);
-      padding: 24px 18px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-    .brand-icon {
-      width: 38px; height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--cyan), var(--pink));
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-family: monospace;
-      color: #060a14;
-      font-size: 15px;
-    }
-    .brand h1 { font-size: 17px; margin: 0; }
-    .aside-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 16px 0; line-height: 1.5; }
-
-    .lab-link {
-      display: block;
-      text-decoration: none;
-      text-align: center;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(96, 165, 250, 0.12);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      color: #bfdbfe;
-      font-size: 12.5px;
-      font-weight: 700;
-      margin-bottom: 18px;
-    }
-    .lab-link:hover { background: rgba(96, 165, 250, 0.24); }
-
-    .toc { display: flex; flex-direction: column; gap: 6px; }
-    .toc a {
-      text-decoration: none;
-      color: var(--muted);
-      font-size: 13px;
-      padding: 8px 11px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      display: flex;
-      gap: 8px;
-      align-items: baseline;
-    }
-    .toc a:hover, .toc a.active {
-      color: var(--text);
-      background: rgba(22, 33, 64, 0.85);
-      border-color: var(--border);
-    }
-    .toc a.active { border-color: var(--blue); color: #dbeafe; }
-    .toc-num { font-family: monospace; font-size: 11px; color: var(--cyan); font-weight: 700; flex-shrink: 0; }
-
-    .rule-pill {
-      margin-top: 20px;
-      padding: 12px;
-      border-radius: 11px;
-      background: rgba(52, 211, 153, 0.08);
-      border: 1px solid rgba(52, 211, 153, 0.3);
-      font-size: 12px;
-      color: #a7f3d0;
-      line-height: 1.55;
-    }
-
-    main {
-      padding: 40px 48px 100px;
-      max-width: 980px;
+      padding: 0;
       width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
     }
 
-    .hero {
-      padding: 28px 30px;
-      border-radius: 20px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(167, 139, 250, 0.14), rgba(244, 114, 182, 0.08));
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      margin-bottom: 34px;
+    /* ===== VIEWPORT & INFINITE CANVAS ===== */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 82% 85%, rgba(167, 139, 250, 0.09), transparent 40%);
     }
-    .hero h2 { font-size: 31px; margin: 8px 0 10px 0; line-height: 1.25; }
+    #viewport.dragging { cursor: grabbing; }
 
-    .badge {
-      display: inline-block;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 4px 10px;
+    #gridLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(var(--grid-dot) 1.35px, transparent 1.35px);
+      background-size: 28px 28px;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #edgesSvg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6200px;
+      height: 3900px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* ===== ZONE FRAMES ===== */
+    .zone {
+      position: absolute;
+      border-radius: 26px;
+      border: 1.5px dashed rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+    .zone-label {
+      position: absolute;
+      top: -16px;
+      left: 24px;
+      padding: 5px 14px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: #0b1224;
+      border: 1px solid var(--border);
       color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      white-space: nowrap;
     }
-    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
-    .badge.purple { background: rgba(167, 139, 250, 0.16); color: var(--purple); border-color: rgba(167, 139, 250, 0.35); }
-    .badge.yellow { background: rgba(251, 191, 36, 0.14); color: var(--yellow); border-color: rgba(251, 191, 36, 0.35); }
+    .zone.z-origin { border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.03); }
+    .zone.z-origin .zone-label { color: var(--cyan); border-color: rgba(56, 189, 248, 0.45); }
 
-    section.chapter { margin-top: 48px; padding-top: 10px; }
-    .chap-header h2 { font-size: 26px; margin: 8px 0 6px 0; line-height: 1.3; }
+    .zone.z-decisions { border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.03); }
+    .zone.z-decisions .zone-label { color: var(--purple); border-color: rgba(167, 139, 250, 0.45); }
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
+    .zone.z-handoff { border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.04); }
+    .zone.z-handoff .zone-label { color: var(--yellow); border-color: rgba(251, 191, 36, 0.6); }
+
+    .zone.z-blockide { border-color: rgba(52, 211, 153, 0.38); background: rgba(52, 211, 153, 0.03); }
+    .zone.z-blockide .zone-label { color: var(--green); border-color: rgba(52, 211, 153, 0.45); }
+
+    .zone.z-critique { border-color: rgba(251, 113, 133, 0.42); background: rgba(251, 113, 133, 0.035); }
+    .zone.z-critique .zone-label { color: var(--red); border-color: rgba(251, 113, 133, 0.5); }
+
+    /* ===== CANVAS NODES (CARDS) ===== */
+    .node {
+      position: absolute;
+      background: var(--card);
+      border: 1.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 24px 26px;
-      margin: 18px 0;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-    }
-    .card h3 { font-size: 19px; margin: 0 0 12px 0; color: #fff; }
-    .muted { color: var(--muted); }
-
-    code {
-      background: rgba(96, 165, 250, 0.14);
-      color: #bfdbfe;
-      padding: 2px 6px;
-      border-radius: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.88em;
-    }
-
-    /* Analogy Story Box */
-    .story {
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 4px solid var(--cyan);
-      border-radius: 0 12px 12px 0;
-      padding: 14px 18px;
-      margin: 14px 0;
-      font-size: 15px;
-    }
-    .story b.st { color: var(--cyan); display: block; margin-bottom: 4px; }
-
-    .qa-box {
-      background: rgba(251, 191, 36, 0.08);
-      border-left: 4px solid var(--yellow);
-      border-radius: 0 12px 12px 0;
-      padding: 14px 18px;
-      margin: 16px 0;
-      font-size: 15px;
-    }
-    .qa-box b.q { color: var(--yellow); display: block; margin-bottom: 4px; }
-
-    .def-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .def-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      user-select: text;
+      cursor: default;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      line-height: 1.65;
       font-size: 14.5px;
     }
-    .def-title {
+    .node:hover {
+      border-color: rgba(96, 165, 250, 0.65);
+    }
+    .node.active-focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28), var(--shadow);
+    }
+    .node-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .node-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
       font-weight: 800;
-      font-size: 15px;
-      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
       color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 6px;
     }
-    .def-box.green .def-title { color: var(--green); }
-    .def-box.yellow .def-title { color: var(--yellow); }
-    .def-box.pink .def-title { color: var(--pink); }
-    .def-box.purple .def-title { color: var(--purple); }
+    .badge-purple { background: rgba(167, 139, 250, 0.14); color: var(--purple); border-color: rgba(167, 139, 250, 0.35); }
+    .badge-yellow { background: rgba(251, 191, 36, 0.14); color: var(--yellow); border-color: rgba(251, 191, 36, 0.4); }
+    .badge-green  { background: rgba(52, 211, 153, 0.14); color: var(--green);  border-color: rgba(52, 211, 153, 0.35); }
+    .badge-red    { background: rgba(251, 113, 133, 0.14); color: var(--red);   border-color: rgba(251, 113, 133, 0.38); }
+    .badge-pink   { background: rgba(244, 114, 182, 0.14); color: var(--pink);  border-color: rgba(244, 114, 182, 0.35); }
 
-    /* Black-Box Math Card */
-    .math-box {
-      background: var(--code-bg);
-      border: 1.5px solid rgba(96, 165, 250, 0.4);
-      border-radius: 14px;
-      padding: 18px 20px;
-      margin: 18px 0;
+    .node h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.3;
+      color: #ffffff;
     }
-    .math-box-title {
+    .node h3 {
+      margin: 14px 0 6px;
+      font-size: 15px;
+      color: #dbeafe;
+    }
+    .node p { margin: 8px 0; color: #d5e0fa; }
+    .node ul, .node ol { margin: 8px 0; padding-left: 20px; color: #d5e0fa; }
+    .node li { margin: 5px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    .focus-btn {
+      flex-shrink: 0;
+      background: rgba(96, 165, 250, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      color: #bfdbfe;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .focus-btn:hover { background: rgba(96, 165, 250, 0.25); }
+
+    /* ===== CALLOUTS, CODE, METRICS, TABLES ===== */
+    .callout {
+      margin: 12px 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.65);
+    }
+    .callout.good { border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.07); color: #d1fae5; }
+    .callout.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); color: #fef3c7; }
+    .callout.bad  { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.08); color: #ffe4e6; }
+    .callout.info { border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.07); color: #e0f2fe; }
+
+    code {
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 12.8px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    pre {
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--code-bg);
+      border: 1px solid #1e2d52;
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 12.2px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .stat-grid.two { grid-template-columns: repeat(2, 1fr); }
+    .stat-box {
+      background: rgba(6, 10, 20, 0.72);
+      border: 1px solid #22325a;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--cyan);
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .stat-val.green { color: var(--green); }
+    .stat-val.yellow { color: var(--yellow); }
+    .stat-val.red { color: var(--red); }
+    .stat-val.purple { color: var(--purple); }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12.8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      vertical-align: top;
+    }
+    th {
+      color: #93c5fd;
+      font-weight: 700;
+      background: rgba(6, 10, 20, 0.65);
+    }
+    tr:hover td { background: rgba(96, 165, 250, 0.05); }
+
+    /* ===== INTERACTIVE WIDGETS INSIDE NODES ===== */
+    .widget {
+      margin-top: 12px;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: rgba(6, 10, 20, 0.8);
+      border: 1px solid #2a3e70;
+    }
+    .widget-title {
       font-size: 12px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--yellow);
-      margin-bottom: 12px;
+      color: var(--cyan);
+      margin-bottom: 8px;
     }
-    .io-flow {
-      display: grid;
-      grid-template-columns: 1fr auto 1.15fr auto 1fr;
-      gap: 12px;
-      align-items: center;
-    }
-    .io-node {
-      background: var(--panel-2);
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 13px 14px;
-      font-size: 14px;
+      background: #0f1933;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .io-node.in { border-color: rgba(56, 189, 248, 0.5); }
-    .io-node.proc {
-      border-color: rgba(167, 139, 250, 0.6);
-      background: linear-gradient(135deg, rgba(96, 165, 250, 0.14), rgba(167, 139, 250, 0.16));
-      text-align: center;
+    .chip-btn.active, .chip-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #ffffff;
     }
-    .io-node.out { border-color: rgba(52, 211, 153, 0.55); }
-    .io-tag {
-      display: inline-block;
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border-radius: 6px;
-      margin-bottom: 6px;
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--green);
+      cursor: pointer;
     }
-    .io-node.in .io-tag { background: rgba(56, 189, 248, 0.18); color: var(--cyan); }
-    .io-node.proc .io-tag { background: rgba(167, 139, 250, 0.22); color: var(--purple); }
-    .io-node.out .io-tag { background: rgba(52, 211, 153, 0.18); color: var(--green); }
-    .io-arrow { font-size: 20px; font-weight: 900; color: var(--blue); text-align: center; }
 
-    .result-box {
-      background: rgba(52, 211, 153, 0.08);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+    .bar-wrap { margin: 7px 0; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track { height: 10px; border-radius: 999px; background: #141e38; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    /* ===== HANDOFF CARD SPECIAL STYLING ===== */
+    .node.handoff-card {
+      border: 2px dashed var(--yellow);
+      background: linear-gradient(160deg, rgba(35, 28, 12, 0.92), rgba(15, 23, 42, 0.95));
+    }
+    .handoff-slot {
+      margin: 12px 0;
+      padding: 14px;
       border-radius: 12px;
-      padding: 14px 18px;
-      margin: 14px 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      color: #d1fae5;
-      overflow-x: auto;
+      border: 1.5px dashed rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.06);
+      color: #fde68a;
+      font-size: 13.5px;
     }
 
-    /* Widgets */
-    .widget {
-      background: var(--code-bg);
+    /* ===== CRITIQUE ITEMS ===== */
+    .crit-item {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(6, 10, 20, 0.65);
+      border-left: 3px solid var(--red);
+      margin: 9px 0;
+    }
+    .crit-item.mid { border-left-color: var(--yellow); }
+    .crit-item.good { border-left-color: var(--green); }
+    .crit-title { font-weight: 800; color: #fff; font-size: 13.8px; margin-bottom: 3px; }
+
+    /* ===== HUD OVERLAYS (FIXED) ===== */
+    #topHud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(8, 13, 26, 0.88);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px 20px;
-      margin: 18px 0;
-    }
-    .widget-head {
-      display: flex;
+      padding: 7px 10px;
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
       flex-wrap: wrap;
-      justify-content: space-between;
+    }
+    .brand-pill {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(37, 53, 99, 0.7);
+      gap: 8px;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
     }
-    .widget-title { font-weight: 800; font-size: 14.5px; color: var(--cyan); }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 7px 13px;
-      border-radius: 9px;
-      cursor: pointer;
+    .brand-logo {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #060a14;
+      font-weight: 900;
+      font-family: monospace;
       font-size: 13px;
+      display: grid;
+      place-items: center;
+    }
+    .brand-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .nav-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
       font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .btn:hover { border-color: var(--blue); background: #1e2d57; }
-    .btn.active { background: var(--blue); color: #060a14; border-color: var(--blue); }
-    .btn.danger { border-color: var(--red); color: #fecdd3; background: rgba(251, 113, 133, 0.14); }
-    .btn.danger:hover { background: rgba(251, 113, 133, 0.28); }
-    .btn.success { border-color: var(--green); color: #d1fae5; background: rgba(52, 211, 153, 0.16); }
-
-    .tape { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-family: monospace; }
-    .slot {
-      min-width: 62px; padding: 8px 6px; border-radius: 9px; text-align: center;
-      border: 1.5px solid var(--border); background: var(--panel); font-size: 13.5px;
+    .nav-pill:hover, .nav-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
     }
-    .slot small { display: block; font-size: 10px; color: var(--muted); }
-    .slot.pad { border-style: dashed; color: var(--muted); background: rgba(154, 169, 209, 0.08); }
-    .slot.win { border-color: var(--cyan); background: rgba(56, 189, 248, 0.18); transform: translateY(-2px); }
-    .slot.leak { border-color: var(--red); background: rgba(251, 113, 133, 0.24); color: #ffe4e6; transform: translateY(-3px); }
-    .slot.cur { box-shadow: 0 0 0 2px var(--yellow); }
-
-    .status-banner { padding: 12px 15px; border-radius: 10px; font-size: 14px; margin-top: 10px; }
-    .status-banner.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0; }
-    .status-banner.bad { background: rgba(251, 113, 133, 0.14); border: 1px solid rgba(251, 113, 133, 0.45); color: #fecdd3; }
-
-    .bar-row { display: grid; grid-template-columns: 180px 1fr 82px; gap: 10px; align-items: center; margin: 8px 0; font-size: 13.5px; }
-    .bar-track { height: 22px; background: var(--panel); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width 0.25s ease; }
-    .bar-fill.masked {
-      background: repeating-linear-gradient(45deg, rgba(251,113,133,0.25), rgba(251,113,133,0.25) 6px, rgba(251,113,133,0.1) 6px, rgba(251,113,133,0.1) 12px);
-      width: 100% !important;
+    .nav-pill.p-yellow:hover, .nav-pill.p-yellow.active {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+    }
+    .nav-pill.p-red:hover, .nav-pill.p-red.active {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
     }
 
-    .robot-grid { display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start; }
-    canvas#armCanvas { background: #050811; border: 1px solid var(--border); border-radius: 12px; cursor: crosshair; width: 100%; max-width: 310px; display: block; }
-    .bit-pills { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 10px; }
-    .bpill {
-      width: 30px; height: 32px; border-radius: 6px; display: grid; place-items: center;
-      font-family: monospace; font-weight: 800; font-size: 13.5px; cursor: pointer;
-      border: 1px solid var(--border); user-select: none;
+    #bottomHud {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
     }
-    .bpill.b0 { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
-    .bpill.b1 { background: rgba(244, 114, 182, 0.18); color: var(--pink); }
-    .bpill.flipped { box-shadow: 0 0 0 2px var(--red); background: rgba(251, 113, 133, 0.35); color: #fff; }
+    .ctrl-btn {
+      background: #101933;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: #1a284f; border-color: var(--blue); }
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border-color: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    #zoomLabel {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      min-width: 44px;
+      text-align: center;
+    }
+    .hint-text {
+      font-size: 11.5px;
+      color: var(--dim);
+      padding-left: 6px;
+    }
 
-    table.clean {
-      width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px;
-      background: rgba(6, 10, 20, 0.65); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    /* ===== MINIMAP ===== */
+    #minimapWrap {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 50;
+      width: 230px;
+      height: 138px;
+      background: rgba(8, 13, 26, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      cursor: pointer;
     }
-    table.clean th, table.clean td { padding: 11px 13px; text-align: left; border-bottom: 1px solid rgba(37, 53, 99, 0.65); vertical-align: top; }
-    table.clean th { background: #0e162e; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-    table.clean tr:last-child td { border-bottom: none; }
+    #minimapCanvas { width: 100%; height: 100%; display: block; }
+    .minimap-tag {
+      position: absolute;
+      top: 5px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      pointer-events: none;
+    }
 
-    .advisor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
-    .field select, .field input[type="range"] {
-      width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 10px; border-radius: 8px; font-size: 13.5px;
+    /* ===== SCREENSHOTS & LIGHTBOX ===== */
+    .shot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 4px;
     }
-    .rec-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
-    .rec-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .rec-card span { font-size: 12px; color: var(--muted); display: block; }
-    .rec-card strong { font-size: 17px; color: var(--green); font-family: monospace; }
-
-    @media (max-width: 920px) {
-      .layout { grid-template-columns: 1fr; }
-      aside { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-      main { padding: 24px 18px 80px; }
-      .io-flow { grid-template-columns: 1fr; }
-      .io-arrow { transform: rotate(90deg); }
-      .robot-grid, .advisor-grid { grid-template-columns: 1fr; }
+    .shot-card {
+      margin: 10px 0 4px;
+      background: rgba(6, 10, 20, 0.8);
+      border: 1px solid #263a68;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: zoom-in;
+      transition: border-color 0.2s, transform 0.15s;
     }
-    .tree-row { display: flex; gap: 6px; margin: 6px 0; }
-    .tnode { flex: 1; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 4px 2px; font-family: monospace; font-size: 12.5px; background: var(--panel-2); color: var(--muted); }
-    .tnode b { color: var(--text); }
-    .tnode.on { border-color: var(--yellow); background: rgba(251, 191, 36, 0.18); color: var(--text); }
-    .tnode.best { border-color: var(--green); background: rgba(52, 211, 153, 0.22); color: var(--text); }
+    .shot-grid .shot-card { margin: 0; }
+    .shot-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+    .shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 220px;
+      object-fit: cover;
+      background: #04070f;
+    }
+    .shot-card.pixel img {
+      max-height: 155px;
+      object-fit: contain;
+      padding: 6px;
+      image-rendering: pixelated;
+    }
+    .shot-cap {
+      padding: 7px 10px;
+      font-size: 11.8px;
+      color: var(--muted);
+      line-height: 1.45;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 7, 15, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      padding: 28px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 90vw;
+      max-height: 80vh;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-hi);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+      background: #050811;
+    }
+    #lightboxCap {
+      max-width: 780px;
+      text-align: center;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <div id="progressBar"></div>
 
-  <div class="layout">
-    <!-- SIDEBAR -->
-    <aside>
-      <div class="brand">
-        <div class="brand-icon">🍼</div>
-        <h1>BitLLM Cho Em Bé</h1>
+  <!-- TOP NAVIGATION HUD -->
+  <div id="topHud">
+    <div class="hud-group">
+      <div class="brand-pill">
+        <div class="brand-logo">01</div>
+        <div>
+          <div class="brand-title">BitLLM × BlockIDE</div>
+          <div class="brand-sub">Infinite Canvas Handbook</div>
+        </div>
       </div>
-      <p class="aside-sub">Đọc như đọc truyện tranh — không nhảy cóc, không dùng từ khó chưa giải thích!</p>
+      <button class="nav-pill" onclick="flyToNode('n-origin')">1. Khởi nguồn</button>
+      <button class="nav-pill" onclick="flyToNode('n-conv')">2. Conv1D & 88M</button>
+      <button class="nav-pill" onclick="flyToNode('n-wasm')">3. Wasm & Bit Gym</button>
+      <button class="nav-pill" onclick="flyToNode('n-jepa')">4. JEPA</button>
+      <button class="nav-pill p-yellow" onclick="flyToNode('n-handoff')">5. BlockIDE</button>
+      <button class="nav-pill" onclick="flyToNode('n-savings')">6. Số liệu & Simulink</button>
+      <button class="nav-pill p-red" onclick="flyToNode('n-compare')">7. Phản biện & So sánh</button>
+      <button class="nav-pill" onclick="flyToNode('n-infotheory')">8. Lý thuyết & Đột phá v4</button>
+    </div>
 
-      <a class="lab-link" href="/index.html">💻 Mở lại Phòng Lab Code 8 Bước</a>
+    <div class="hud-group">
+      <button class="ctrl-btn" onclick="stepTour(-1)">← Trước</button>
+      <button class="ctrl-btn primary" onclick="stepTour(1)">Đi tiếp theo lộ trình →</button>
+      <button class="ctrl-btn" onclick="fitAll()">Toàn cảnh (0)</button>
+    </div>
+  </div>
 
-      <nav class="toc" id="toc">
-        <a href="#ch0"><span class="toc-num">00</span> Tập đếm: Con số, Công tắc &amp; Núm vặn</a>
-        <a href="#ch1"><span class="toc-num">01</span> Nhà máy BitLLM gồm 3 Cỗ máy</a>
-        <a href="#ch2"><span class="toc-num">02</span> Máy 1: Gom Bit &amp; Tờ giấy số 0</a>
-        <a href="#ch3"><span class="toc-num">03</span> Máy 2: Thư viện Q-K-V &amp; Trí nhớ</a>
-        <a href="#ch4"><span class="toc-num">04</span> Máy 3: Viết lại từng Bit</a>
-        <a href="#ch5"><span class="toc-num">05</span> Robot, Camera, Tiền lẻ &amp; Két sắt</a>
-        <a href="#ch6"><span class="toc-num">06</span> Con Vẹt vs Học sinh thi Vấn đáp</a>
-        <a href="#ch7"><span class="toc-num">07</span> Bước tiếp theo của bạn</a>
-        <a href="#ch8"><span class="toc-num">08</span> BitLLM vs Diffusion (Vẽ ảnh &amp; Robot)</a>
-        <a href="#ch9"><span class="toc-num">09</span> Học .jpg/.mp4/.bin &amp; 4 Bí kíp Tăng tốc</a>
-        <a href="#ch10"><span class="toc-num">10</span> Sổ tay KV-Cache &amp; Byte Head (đã chạy thật)</a>
-      </nav>
+  <!-- BOTTOM ZOOM & HELP HUD -->
+  <div id="bottomHud">
+    <div class="hud-group">
+      <button class="ctrl-btn" onclick="zoomBy(0.84)">−</button>
+      <span id="zoomLabel">100%</span>
+      <button class="ctrl-btn" onclick="zoomBy(1.18)">+</button>
+      <button class="ctrl-btn" onclick="resetZoom()">100%</button>
+      <span class="hint-text">Kéo nền để di chuyển • Cuộn chuột để phóng to/nhỏ • Double-click thẻ để đọc gần</span>
+    </div>
+  </div>
 
-      <div class="rule-pill">
-        <b>🍼 Cam kết của sổ tay này:</b><br/>
-        • Giả sử bạn <b>chưa biết gì về AI</b>.<br/>
-        • Mọi từ mới đều được giải thích bằng ví dụ đời thường <b>trước khi dùng</b>.<br/>
-        • Không có chữ "Ma trận" — chỉ có <b>Số lẻ</b> và <b>Tờ hồ sơ (Danh sách số)</b>!
+  <!-- MINIMAP -->
+  <div id="minimapWrap" title="Click hoặc kéo để nhảy nhanh trên bản đồ">
+    <span class="minimap-tag">MINIMAP</span>
+    <canvas id="minimapCanvas" width="460" height="276"></canvas>
+  </div>
+
+  <!-- INFINITE VIEWPORT -->
+  <div id="viewport">
+    <div id="gridLayer"></div>
+    <div id="world">
+
+      <!-- SVG CONNECTORS -->
+      <svg id="edgesSvg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#a78bfa" />
+          </marker>
+          <marker id="arr-yellow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fbbf24" />
+          </marker>
+          <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#34d399" />
+          </marker>
+          <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fb7185" />
+          </marker>
+        </defs>
+        <g id="edgeGroup"></g>
+      </svg>
+
+      <!-- ================= ZONE FRAMES ================= -->
+      <div class="zone z-origin" style="left: 70px; top: 90px; width: 1080px; height: 950px;">
+        <div class="zone-label">ZONE 1 • KHỞI NGUỒN Ý TƯỞNG (RAW BITS 0/1)</div>
       </div>
-    </aside>
 
-    <!-- MAIN -->
-    <main>
-      <div class="hero">
-        <span class="badge">Phiên bản Siêu Dễ Hiểu • Từ con số 0</span>
-        <h2>Hiểu toàn bộ BitLLM &amp; Robot AI bằng ví dụ đời thường</h2>
-        <p class="muted" style="margin-bottom:0;">
-          Hãy quên hết mấy từ tiếng Anh hầm hố đi! Trong 10 phút tới, bạn sẽ hiểu tận gốc mọi thứ mình vừa làm — chỉ bằng những hình ảnh quen thuộc như <b>công tắc đèn, tờ hồ sơ, núm vặn radio, thư viện sách, tờ tiền và két sắt</b>. Cứ đọc chậm từ Chương 00 xuống Chương 07!
-        </p>
+      <div class="zone z-decisions" style="left: 1230px; top: 90px; width: 1710px; height: 1240px;">
+        <div class="zone-label">ZONE 2 • HÀNH TRÌNH ĐỔI QUYẾT ĐỊNH KỸ THUẬT (CONV1D → 88M → WASM → JEPA)</div>
       </div>
 
-      <!-- ==================== CHƯƠNG 0 ==================== -->
-      <section id="ch0" class="chapter">
-        <div class="chap-header">
-          <span class="badge">Chương 00 • Tập đếm trước khi vào chuyện</span>
-          <h2>6 khái niệm duy nhất bạn cần biết (định nghĩa từ con số 0)</h2>
-        </div>
+      <div class="zone z-handoff" style="left: 70px; top: 1120px; width: 1080px; height: 1120px;">
+        <div class="zone-label">ZONE 3 • BLOCKIDE — KIẾN TRÚC DATAFLOW &amp; AI WORKSPACE</div>
+      </div>
 
-        <div class="card">
-          <h3>1. Ba cách máy tính ghi chép các con số</h3>
-          <p>Máy tính không có mắt, không biết chữ cái hay cánh tay robot là gì. Nó chỉ biết làm toán trên <b>những con số</b>. Ta gọi tên 3 kiểu ghi chép số như sau:</p>
+      <div class="zone z-blockide" style="left: 1230px; top: 1400px; width: 1710px; height: 1230px;">
+        <div class="zone-label">ZONE 4 • BITLLM × BLOCKIDE — SỐ LIỆU THẬT & CHỐNG HALLUCINATION</div>
+      </div>
 
-          <div class="def-grid">
-            <div class="def-box">
-              <div class="def-title">① Một Con Số Lẻ (Scalar)</div>
-              Chỉ là <b>1 con số đứng một mình</b>.<br/>
-              Ví dụ: tuổi của bạn <code>20</code>, góc quay <code>80</code> độ, hay <code>0.75</code> (tức 75%).
-            </div>
-            <div class="def-box green">
-              <div class="def-title">② Một Tờ Hồ Sơ / Danh Sách Số</div>
-              Là <b>nhiều số lẻ viết chung trên 1 dòng</b> để mô tả 1 thứ.<br/>
-              Ví dụ tờ hồ sơ 1 con mèo: <code>[nặng 4kg, cao 25cm, tuổi 3, dễ thương 10]</code> → 1 danh sách gồm 4 số lẻ!
-            </div>
-            <div class="def-box purple">
-              <div class="def-title">③ Một Xấp Hồ Sơ (Nhiều Danh Sách)</div>
-              Nếu bạn có 32 mảnh thông tin, mỗi mảnh là 1 tờ hồ sơ ghi 128 số lẻ → ta đơn giản gọi là <b>32 tờ hồ sơ (mỗi tờ 128 số lẻ)</b>. Không bao giờ cần dùng chữ "Ma trận"!
-            </div>
+      <div class="zone z-critique" style="left: 3030px; top: 90px; width: 1620px; height: 2540px;">
+        <div class="zone-label">ZONE 5 • PHẢN BIỆN THẲNG THẮN & SO SÁNH FRONTIER MODELS</div>
+      </div>
+
+      <div class="zone z-origin" style="left: 70px; top: 2710px; width: 4580px; height: 930px;">
+        <div class="zone-label">ZONE 6 • LÝ THUYẾT THÔNG TIN (SHANNON), HỎI-ĐÁP KIẾN TRÚC & ĐỘT PHÁ LLM 2025–2026</div>
+      </div>
+
+      <!-- ================= ZONE 1: ORIGIN ================= -->
+      <div class="node" id="n-origin" data-tour="0" style="left: 110px; top: 145px; width: 480px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge">01 • KHỞI NGUỒN</div>
+            <h2>Ý tưởng ban đầu: AI đọc thẳng 0 và 1</h2>
           </div>
+          <button class="focus-btn" onclick="flyToNode('n-origin')">Focus</button>
         </div>
-
-        <div class="card">
-          <h3>2. Công tắc (Bit), Hộp 8 Công tắc (Byte), Điểm Phạt (Loss) &amp; Núm Vặn</h3>
-          <div class="def-grid">
-            <div class="def-box">
-              <div class="def-title">💡 Công tắc (Bit) &amp; Hộp 8 Công tắc (Byte)</div>
-              • <b>1 Bit</b> giống như 1 cái công tắc đèn: chỉ có <b>Tắt (<code>0</code>)</b> hoặc <b>Bật (<code>1</code>)</b>.<br/>
-              • <b>1 Byte</b> là 1 hàng gồm đúng <b>8 cái công tắc</b> (ghép được mọi số từ <code>0</code> đến <code>255</code>). Ví dụ chữ <code>'H'</code> chỉ là 8 công tắc <code>01001000</code>.<br/>
-              • Mọi thứ trong máy tính (chữ, code, file <code>.exe</code>, ảnh, lệnh robot) đều chỉ là một dãy dài các công tắc <code>0</code> và <code>1</code>!
-            </div>
-            <div class="def-box yellow">
-              <div class="def-title">🎯 Trò chơi Đoán Công Tắc &amp; Điểm Phạt (Loss)</div>
-              Cách dạy AI siêu đơn giản: cho nó nhìn các công tắc đã qua, rồi đố nó: <i>"Công tắc tiếp theo là Bật (1) bao nhiêu phần trăm?"</i><br/>
-              • Đoán gần đúng → <b>Điểm Phạt (Loss) nhỏ xíu</b>.<br/>
-              • Đoán trật lất → <b>Điểm Phạt (Loss) cực to</b>!
-            </div>
-            <div class="def-box pink">
-              <div class="def-title">🎛️ Cái Radio 920,000 Núm Vặn (Gradient Descent)</div>
-              Hãy tưởng tượng bộ não AI như một chiếc radio khổng lồ có <b>920,000 cái núm vặn</b> (gọi là <b>Tham số / Params</b>).<br/>
-              <b>Gradient Descent</b> đơn giản là máy tự kiểm tra từng núm: <i>"Vặn núm này sang trái hay phải 1 chút thì Điểm Phạt giảm?"</i> — rồi vặn theo hướng giảm phạt, lặp lại hàng nghìn lần!
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>3. Giải đáp câu hỏi của bạn: "1 Batch là gì?"</h3>
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "1 Batch có phải là bài 1 dài 1 mảnh, bài 2 dài 2 mảnh, tăng dần lên không?"
-          </div>
-          <div class="story">
-            <b class="st">🏫 Ví dụ lớp học:</b>
-            <b>KHÔNG PHẢI tăng dần đâu!</b> Hãy tưởng tượng cô giáo phát <b>32 tờ đề thi dài Y HỆT NHAU</b> (tờ nào cũng dài đúng 32 mảnh = 256 công tắc) cho 32 bạn ngồi làm <b>cùng một lúc</b> để tiết kiệm thời gian. Cả 32 tờ đề thi đó gọi là <b>1 Batch (1 Lô bài tập)</b>!<br/><br/>
-            Còn vụ <i>"lúc thì chỉ thấy 1 mảnh, lúc thấy 2 mảnh, lúc thấy 3 mảnh..."</i> lại xảy ra <b>bên trong TỪNG tờ đề thi</b> (nhờ một tấm bìa đen che các câu phía sau — ta sẽ thấy ở Chương 03!).
-          </div>
-
-          <!-- WIDGET 1 -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">👀 Bấm để phân biệt: 1 Batch (32 bạn thi cùng lúc) vs Bên trong 1 Tờ đề</span>
-              <div class="btn-row">
-                <button id="bModeBatch" class="btn active" onclick="setBatchView('batch')">1 Batch = 32 tờ đề giống độ dài</button>
-                <button id="bModeInside" class="btn" onclick="setBatchView('inside')">Bên trong 1 tờ đề = thấy 1→2→3 mảnh</button>
-              </div>
-            </div>
-            <div id="batchVisual"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 1 ==================== -->
-      <section id="ch1" class="chapter">
-        <div class="chap-header">
-          <span class="badge green">Chương 01 • Bức tranh tổng thể</span>
-          <h2>Nhà máy <code>BitLLM</code>: Tại sao phải chia làm 3 Cỗ máy?</h2>
-        </div>
-
-        <div class="card">
-          <div class="story">
-            <b class="st">📖 Ví dụ đọc truyện tranh:</b>
-            Thử tưởng tượng bạn đọc 1 trang sách, nhưng không đọc từng từ mà bị bắt <b>nhìn từng nét bút nhỏ xíu một</b>. Một trang ngắn biến thành hàng chục nghìn nét bút — não bạn sẽ quá tải ngay lập tức!<br/><br/>
-            Đọc thẳng 256 công tắc <code>0/1</code> cũng bị chậm y hệt vậy. Vì thế ta chia AI thành <b>3 Cỗ máy nối đuôi nhau như 1 dây chuyền nhà máy</b> (mỗi 8 công tắc cạnh nhau ta gọi là <b>1 Mảnh</b>):
-          </div>
-
-          <div class="math-box">
-            <div class="math-box-title">Toàn cảnh Dây chuyền 3 Cỗ máy (Hộp Đen Tổng)</div>
-            <div class="io-flow">
-              <div class="io-node in">
-                <span class="io-tag">Đầu vào</span><br/>
-                <b>256 công tắc</b> (<code>0</code> hoặc <code>1</code>)<br/>
-                <span class="muted">Từ bất kỳ file hay cảm biến nào</span>
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node proc">
-                <span class="io-tag">3 Cỗ máy</span><br/>
-                <b>Máy 1 (Máy Tóm Tắt):</b> Gom 8 công tắc thành 1 tờ hồ sơ → 256 công tắc gọn lại chỉ còn <b>32 tờ hồ sơ</b>!<br/>
-                ↓<br/>
-                <b>Máy 2 (Máy Đọc &amp; Nhớ):</b> Đọc hết 32 tờ hồ sơ để hiểu câu chuyện từ đầu tới giờ.<br/>
-                ↓<br/>
-                <b>Máy 3 (Máy Viết Từng Bit):</b> Cầm tờ hồ sơ đã hiểu chuyện, viết lại từng công tắc <code>0/1</code> tiếp theo!
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node out">
-                <span class="io-tag">Đầu ra</span><br/>
-                <b>256 số lẻ</b> (từ <code>0%</code> đến <code>100%</code>)<br/>
-                <span class="muted">Dự đoán cho từng công tắc!</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 2 ==================== -->
-      <section id="ch2" class="chapter">
-        <div class="chap-header">
-          <span class="badge">Chương 02 • Máy 1 (Máy Tóm Tắt)</span>
-          <h2>Cái khung trượt 3 ô (Causal Conv) &amp; Tờ giấy trắng ghi số <code>0</code></h2>
-        </div>
-
-        <div class="card">
-          <h3>1. Máy 1 làm gì?</h3>
-          <p>
-            Máy 1 (tên kỹ thuật: <b>1D Convolution</b>) giống như một <b>cái khung giấy khoét lỗ</b> trượt dọc theo hàng công tắc.
-          </p>
+        <p>Mọi LLM truyền thống (GPT, Claude, Qwen...) đều cần <strong>Tokenizer (BPE)</strong> — cắt chữ tiếng Anh thành ~100.000 mảnh từ điển. Vì thế chúng <em>mù</em> trước dữ liệu nhị phân thuần (gói tin robot, ảnh thô, file thực thi).</p>
+        <p>Câu hỏi khai sinh ra <strong>BitLLM</strong>: <em>"Mọi thứ trong máy tính cuối cùng đều là bit 0 và 1. Nếu bỏ hẳn Tokenizer, cho Transformer học dự đoán thẳng từng bit tiếp theo thì sao?"</em></p>
+        <div class="callout info">
+          <strong>3 thử nghiệm đầu tiên chứng minh BitLLM học được thật:</strong>
           <ul>
-            <li><b>Bước A (Gom gọn 8 lần):</b> Khung khoét đúng <b>8 lỗ</b>, gom 8 công tắc đầu tiên thành <b>Tờ hồ sơ #0</b> (128 số lẻ), rồi nhảy sang 8 công tắc kế tiếp gom thành <b>Tờ hồ sơ #1</b>... Thế là 256 công tắc gọn lại chỉ còn <b>32 tờ hồ sơ</b>!</li>
-            <li><b>Bước B (Nhìn lướt hàng xóm):</b> Tiếp theo, ta dùng 1 cái khung khoét <b>3 lỗ</b> trượt qua 32 tờ hồ sơ đó để mỗi tờ biết thêm chút thông tin từ 2 tờ đứng sát cạnh mình.</li>
+            <li><strong>Gói tin Robot MCP nhị phân:</strong> Sau 800 bước, đạt <strong>100% gói tin hợp lệ</strong> và <strong>20/20 (100%)</strong> tổng quát hóa với cảm biến chưa từng thấy.</li>
+            <li><strong>Camera → Góc khớp robot (IK):</strong> Dự đoán góc khớp sai số trung bình chỉ <code>0.78°</code> (nhưng gặp lỗi checksum XOR chỉ đạt <code>13.3%</code> — bài học đầu tiên về độ nhạy 1-bit!).</li>
+            <li><strong>Omni-modal Bits (15M → 27M):</strong> Gắn 1 byte nhãn domain (<code>0xA5</code> nhạc ABC, <code>0xA8</code> Chat, <code>0xA9</code> Code, ảnh RGB 24×24). Model học được cả nhạc ABC lẫn ảnh màu, nhưng 27M quá nhỏ để làm "AI biết tuốt".</li>
           </ul>
+        </div>
+      </div>
 
-          <div class="math-box">
-            <div class="math-box-title">Hộp Đen Máy 1 (BitConvEncoder)</div>
-            <div class="io-flow">
-              <div class="io-node in">
-                <span class="io-tag">Đầu vào</span><br/>
-                <b>256 số lẻ</b> (<code>0</code> hoặc <code>1</code>)
+      <div class="node" id="n-pivot1" data-tour="1" style="left: 630px; top: 145px; width: 480px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-pink">02 • BƯỚC NGOẶT CHIẾN LƯỢC</div>
+            <h2>Bỏ giấc mơ "Chat biết tuốt" → Chuyên hóa làm Agent 2</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-pivot1')">Focus</button>
+        </div>
+        <p>Sau khi chạy 25.000 bước trên model 27M (Val BPB <code>0.2685</code>), câu trả lời chat vẫn cụt lủn và ảnh 24×24 bị mờ. Lý do rất rõ: <strong>nhồi cả thế giới vào 27M tham số là bất khả thi</strong>.</p>
+        <p>Từ đó ta rút ra bước ngoặt sống còn:</p>
+        <div class="callout good">
+          <strong>Phân công lao động 2 Agent:</strong><br/>
+          • <strong>Agent 1 (Model lớn):</strong> Giao tiếp với người, thiết kế kiến trúc, chia bài toán thành từng hàm nhỏ có hợp đồng <code>@in / @out / @example</code>.<br/>
+          • <strong>Agent 2 (BitLLM nhỏ, chạy local):</strong> <em>Không cần biết chat hay làm thơ!</em> Chỉ cần siêu giỏi một việc duy nhất: <strong>nhận bản vẽ 1 block → xuất ra đúng phần thân chạy được</strong>.
+        </div>
+        <div class="stat-grid two">
+          <div class="stat-box">
+            <div class="stat-val">15M → 27M → 88M</div>
+            <div class="stat-lbl">Lộ trình tăng dung lượng não đến bản <code>agent2_88M_r4.pt</code></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val green">100% Local</div>
+            <div class="stat-lbl">88M (~176 MB fp16) chạy gọn trên 1 GPU cá nhân, phí $0</div>
+          </div>
+        </div>
+        <div class="shot-grid" onmousedown="event.stopPropagation()">
+          <div class="shot-card pixel" onclick="openLightbox('handbook_assets/rgb_v1_partial.png', 'Thử nghiệm ảnh màu đời đầu (15M): BitLLM sinh từng bit RGB nhưng hết cửa sổ giữa khung hình.')">
+            <img src="handbook_assets/rgb_v1_partial.png" alt="BitLLM 15M partial RGB generation" />
+            <div class="shot-cap"><strong>Đời đầu (15M):</strong> Sinh bit RGB nhưng hết ngữ cảnh giữa khung.</div>
+          </div>
+          <div class="shot-card pixel" onclick="openLightbox('handbook_assets/rgb_v3_cifar27m.png', 'Bản v3 RoPE (27M + 20.000 ảnh CIFAR-10, 25.000 bước): Phủ kín khung 24×24 mượt mà từ raw bits — nhưng vẫn mờ, chính là bằng chứng thuyết phục để bỏ hướng đa năng và chuyên hóa thành Agent 2!')">
+            <img src="handbook_assets/rgb_v3_cifar27m.png" alt="BitLLM 27M RoPE CIFAR-10 24x24 RGB" />
+            <div class="shot-cap"><strong>v3 RoPE (27M + CIFAR-10):</strong> Phủ kín 24×24 từ raw bits, nhưng mờ → lý do chuyển sang Agent 2!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ZONE 2: TECHNICAL DECISIONS ================= -->
+      <div class="node" id="n-conv" data-tour="2" style="left: 1270px; top: 145px; width: 520px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-purple">DECISION 1 • ĐẦU VÀO KHÔNG TOKENIZER</div>
+            <h2>Tại sao dùng Conv1D thay vì Embedding Table?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-conv')">Focus</button>
+        </div>
+        <p>LLM thường có bảng tra cứu khổng lồ (<code>100.000 từ × 768 số</code> = ~76M tham số chỉ riêng bảng từ điển!). BitLLM <strong>không có bảng tra cứu từ</strong> vì từ điển chỉ có đúng 2 ký tự: <code>0</code> và <code>1</code>.</p>
+        <p>Thay vào đó, ta dùng <strong>Causal 1D Convolution (Conv1D)</strong> gom mỗi <strong>16 bit (2 byte) = 1 Patch</strong> và trích xuất ra <strong>768 đặc trưng</strong> (giống 768 kính lúp cùng soi vào 16 bit đó để nhận ra: đây là chữ cái ASCII, dấu ngoặc, hay opcode máy).</p>
+
+        <div class="widget" onmousedown="event.stopPropagation()">
+          <div class="widget-title">So sánh nhanh (Bấm để đổi góc nhìn)</div>
+          <div class="btn-row">
+            <button class="chip-btn active" onclick="showArchTab('conv', this)">BitLLM (Conv1D Patch)</button>
+            <button class="chip-btn" onclick="showArchTab('bpe', this)">LLM Thường (BPE)</button>
+            <button class="chip-btn" onclick="showArchTab('shift', this)">Double Right-Shift</button>
+          </div>
+          <div id="archTabOut" style="font-size:13px; color:#dbeafe;">
+            <strong>Conv1D Patch (K=16 bit = 2 byte):</strong> 0 bảng từ điển. Đọc được MỌI file (UTF-8, C, ảnh RGB, .wasm, gói tin robot) mà không bao giờ gặp lỗi "Unknown Token". Cửa sổ 512 patch = 1.024 byte.
+          </div>
+        </div>
+      </div>
+
+      <div class="node" id="n-arch88" data-tour="3" style="left: 1830px; top: 145px; width: 510px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-purple">DECISION 2 • KIẾN TRÚC PHÂN CẤP 88M</div>
+            <h2>Vì sao "chỉ Conv + Attention + MLP" lại đủ mạnh?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-arch88')">Focus</button>
+        </div>
+        <p>Bạn từng thắc mắc: <em>"Sao kiến trúc 88M trông đơn giản thế?"</em> Thực tế, mọi frontier model (GPT, Claude, Llama) đều dùng đúng lõi Attention + MLP — sức mạnh đến từ <strong>độ sâu + dữ liệu sạch</strong>, không phải nhồi nhiều loại layer lạ.</p>
+        <pre>Raw Bits (0/1)
+  └─▶ Causal Conv1D Stem (16 bit → 1 patch 768 chiều)
+        └─▶ Global Transformer (12 lớp, 12 heads, RoPE)
+              └─▶ Local Bit Decoder (2 lớp, 192 chiều, 6 heads)
+                    └─▶ Dự đoán từng bit 0/1 (Double Right-Shift)</pre>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-val purple">88.03M</div>
+            <div class="stat-lbl">Tổng tham số (<code>agent2_88M_r4.pt</code>)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">1,024 B</div>
+            <div class="stat-lbl">Cửa sổ 512 patch × 2 byte/patch</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val green">0.0e+00</div>
+            <div class="stat-lbl">Lỗi rò rỉ tương lai (Bit Causality)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" id="n-wasm" data-tour="4" style="left: 1270px; top: 700px; width: 560px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-green">DECISION 3 • NHẢY CÓC SANG MÃ MÁY .WASM</div>
+            <h2>Tại sao chọn WebAssembly (.wasm) thay vì x86/Python?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-wasm')">Focus</button>
+        </div>
+        <ul>
+          <li><strong>An toàn tuyệt đối:</strong> Chạy mã máy x86 do AI sinh trực tiếp trên Windows là cực nguy hiểm. <code>.wasm</code> chạy trong sandbox Node 22 (<code>--max-old-space-size=128</code>, không cấp quyền file/mạng).</li>
+          <li><strong>Gọn & đa nền tảng:</strong> Không cần viết tên biến dài dòng; gọi hàm thư viện ngoài chỉ tốn đúng 2 byte (<code>call id</code>).</li>
+          <li><strong>Đổi định dạng dừng (Length-Prefix):</strong> Trong file nhị phân <code>.wasm</code> có thể chứa byte <code>0xFF</code> hợp lệ (số âm <code>-1</code>), nên ta bỏ dấu kết thúc <code>0xFF</code> cũ và thay bằng <strong>2 byte độ dài</strong> ngay trước payload <code>.wasm</code>.</li>
+        </ul>
+        <div class="callout good">
+          <strong>Kết quả thực nghiệm đã kiểm chứng:</strong><br/>
+          • <strong>Stage 0 (Biên dịch 11.547 bài C → .wasm bằng <code>zig cc</code>):</strong> <strong>11.322 bài</strong> pass test Node 22 (<code>99.59%</code>), median chỉ <strong>154 byte</strong>.<br/>
+          • <strong>Stage 1 (Bit Gym — 800 bước trên Colab L4, tốn ~0.57 credit):</strong><br/>
+          &nbsp;&nbsp;– Đề mới cùng phép toán: <strong>100% file .wasm hợp lệ</strong>, <strong>74.0%</strong> Pass@5 (gồm test ẩn toàn diện).<br/>
+          &nbsp;&nbsp;– <strong>10 cặp phép toán ghép CHƯA TỪNG HỌC</strong> (ví dụ <code>xor+popcnt</code>, <code>and+rotl</code>): <strong>41.7% Pass@5</strong> — AI tự ghép đúng từng byte opcode y hệt trình biên dịch!
+        </div>
+      </div>
+
+      <div class="node" id="n-jepa" data-tour="5" style="left: 1870px; top: 700px; width: 510px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-purple">DECISION 4 • GÓC NHÌN JEPA</div>
+            <h2>JEPA (Dự đoán biểu diễn thế giới) khớp với BitLLM ra sao?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-jepa')">Focus</button>
+        </div>
+        <p>Bạn đã đặt câu hỏi rất hay: <em>"JEPA học biểu diễn chung của thế giới (ảnh chó trên biển = câu chữ mô tả) thay vì dự đoán từng token. Áp vào BitLLM được không?"</em></p>
+        <ul>
+          <li><strong>Chỗ hợp lý (Auxiliary JEPA Loss):</strong> Ta có thể thêm 1 nhánh phụ ở giữa Global Transformer của BitLLM: bắt patch ẩn hiện tại dự đoán <em>vector ẩn (latent)</em> của 2–4 patch tương lai (EMA target). Điều này giúp não AI học "ý nghĩa chương trình" tốt hơn, ít học vẹt cú pháp.</li>
+          <li><strong>Chỗ KHÔNG thay thế được Next-Bit:</strong> JEPA tỏa sáng ở ảnh/video vì 100 pixel lá cây rung khác nhau vẫn là "cái cây" — bỏ qua chi tiết nhiễu là lợi thế. Nhưng trong mã máy <code>.wasm</code>, <strong>sai 1 bit là sập cả chương trình</strong>. Do đó JEPA chỉ nên làm <em>bộ trợ lực</em>, còn đầu ra vẫn bắt buộc phải có bộ giải mã chính xác từng bit.</li>
+        </ul>
+        <div class="callout info">
+          <strong>Quyết định hiện tại:</strong> Làm xong <strong>Stage 2 A/B test</strong> (C vs .wasm) trước để có mốc chuẩn sạch, rồi mới thử bật <code>--jepa-weight</code> xem có tăng điểm Pass@5 trên tập bài toán khó hay không.
+        </div>
+      </div>
+
+      <div class="node" id="n-stage2" data-tour="6" style="left: 2420px; top: 390px; width: 480px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-yellow">NEXT MILESTONE • STAGE 2 A/B</div>
+            <h2>Cuộc thi công bằng: Anh A (Code C) vs Em B (.wasm)</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-stage2')">Focus</button>
+        </div>
+        <p>Nhân bản <strong>cùng 1 bộ não <code>agent2_88M_r4.pt</code></strong> thành 2 bản, học đúng 2.000 bước trên đúng 11.322 đề bài giống hệt nhau:</p>
+        <ul>
+          <li><strong>Nhánh A (<code>arm_a_c</code>):</strong> Đọc đề → viết code C → dịch bằng <code>zig cc</code> → chấm điểm.</li>
+          <li><strong>Nhánh B (<code>arm_b_wasm</code>):</strong> Đọc đề → xuất thẳng byte <code>.wasm</code> (+ 1.472 bài Bit Gym) → chạy thẳng Node 22 chấm điểm.</li>
+        </ul>
+        <div class="callout good">
+          <strong>Kết quả ĐO THẬT trên cùng 296 đề thi (Node 22):</strong><br/>
+          • <strong>2A (C → zig cc):</strong> Pass@1 = <strong>36.5%</strong> | Pass@5 = <strong>57.1%</strong> (<code>169/296</code>) | Compile = <strong>90.9%</strong> <em>(r4.pt đã học sẵn C)</em>.<br/>
+          • <strong>2B (Raw .wasm):</strong> Pass@1 = <strong>4.7%</strong> | Pass@5 = <strong>7.4%</strong> (<code>22/296</code>) | Valid = <strong>3.5%</strong> <em>(624+ lỗi đoán trước độ dài section)</em>.<br/>
+          • <strong>2C (Body-Only Opcodes + cắt <code>0x0b</code>, học Wasm từ 0 trong 2.000 bước):</strong> Valid nhảy <strong>10.5× → 36.9%</strong> | Pass@1 = <strong>21.0%</strong> | Pass@5 = <strong>28.2%</strong> (<code>82/291</code>) — tăng gần <strong>4 lần</strong> và đuổi kịp nửa điểm C chỉ sau 2.000 bước!
+        </div>
+      </div>
+
+      <!-- ================= ZONE 3: BLOCKIDE ARCHITECTURE & REALITY ================= -->
+      <div class="node" id="n-handoff" data-tour="7" style="left: 110px; top: 1180px; width: 990px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-yellow">BLOCKIDE • KIẾN TRÚC &amp; HỆ SINH THÁI</div>
+            <h2>BlockIDE là gì? (Từ Code phẳng thành Sơ đồ Dataflow sống)</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-handoff')">Focus</button>
+        </div>
+
+        <p><strong>1. Vấn đề thực tế:</strong> Code dạng file text phẳng hàng nghìn dòng buộc cả người lẫn LLM phải đọc tuyến tính, rất dễ mất dấu <em>luồng dữ liệu</em>, <em>trạng thái dùng chung (global state / con trỏ)</em> và <em>điều kiện rẽ nhánh</em>. Khi codebase phình to, nạp toàn bộ mã nguồn vào context vừa tốn token vừa gây hallucination.</p>
+
+        <p><strong>2. Bản chất của BlockIDE (Zero-Touch Dataflow kiểu Simulink):</strong> BlockIDE quét trực tiếp AST/cú pháp trên ổ cứng (<strong>Python, JS/TS, C/C++, Rust, Go</strong> + language pack JSON) để dựng sơ đồ khối <strong>ngay cả khi code chưa có bất kỳ comment đặc biệt nào</strong>. Các tag tùy chọn (<code>@desc</code>, <code>@in</code>, <code>@out</code>, <code>@group</code>, <code>@cell</code>, <code>@example</code>) chỉ làm sơ đồ giàu ngữ nghĩa hơn, <em>không phải điều kiện bắt buộc</em>:</p>
+        <ul>
+          <li><strong>Khối đa dạng, không chỉ mỗi hàm:</strong> Tự nhận diện Subsystem (zoom vào bên trong), khối lệnh nội tuyến (<code>INLINE / @cell</code>), siêu khối <code>@group</code> đóng/mở gọn, bảng <strong>Constants</strong> nằm trong khối, dây điều kiện tím (<code>if</code> Enable), vòng lặp <code>LOOP</code> có dây hồi tiếp, và <strong>Global State 2-Highway Bus</strong> tách riêng luồng Ghi/Đọc (kể cả con trỏ C/C++).</li>
+          <li><strong>Progressive Disclosure 3 tầng &amp; Monorepo lười (Lazy Tabs):</strong> Với repo lớn (&gt;40 đồ thị, đã kiểm thử trên <code>hermes-agent-main</code> 64.000 hàm), skeleton tự chia 3 tầng <code>index.yaml</code> → <code>files/&lt;module&gt;.yaml</code> → <code>subsystems/&lt;fn&gt;.yaml</code> thay vì nhồi hết vào 1 file index. Mở monorepo chỉ quét tên file (~0,6s) và phân tích từng module khi người dùng bấm tab.</li>
+          <li><strong>6 Preset kiến trúc tự động:</strong> <code>pipeline</code>, <code>embedded</code>, <code>webapp</code>, <code>api</code>, <code>fullstack</code> (tự nối <code>fetch</code> Frontend → API Backend), và <code>pubsub</code> (nối topic ROS 1/2 &amp; EventBus).</li>
+        </ul>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-val yellow">IDE độc lập cho người</div>
+            <div class="stat-lbl">Sửa code &amp; comment ngay trong khối hoặc Side Editor kiểu VS Code; lưu xuống đĩa mà giữ nguyên tab, zoom/pan &amp; khối đang mở.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:var(--cyan)">Agent Drawer tích hợp</div>
+            <div class="stat-lbl">Nối thẳng <code>Claude Code / Codex / Gemini CLI</code>: preset theo từng loại khối, gom batch, stream SSE, resume session <code>.claude/.codex</code> &amp; ghim Note lên canvas.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val green">Cắm BitLLM (Agent 2)</div>
+            <div class="stat-lbl">Nhánh thử nghiệm: Agent 1 thiết kế khối &amp; <code>@example</code>, bàn giao khối lá độc lập cho BitLLM cục bộ điền ruột và kiểm chứng sandbox.</div>
+          </div>
+        </div>
+
+        <div class="callout warn" style="margin: 10px 0;">
+          <strong>Lưu ý thực tế (tránh hiểu nhầm):</strong> BlockIDE <em>không</em> chỉ là lớp vỏ cho BitLLM — nó chạy độc lập trên codebase thực tế ngay hôm nay với các CLI Agent sẵn có. Ngoài ra, skeleton YAML phát huy mạnh nhất khi cần <em>dò kiến trúc &amp; luồng dữ liệu liên file</em>; còn nếu đã biết sẵn tên hàm cụ thể, tìm text trực tiếp (<code>grep</code>) vẫn nhanh hơn.
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+          <div class="shot-card" style="margin:0;" onmousedown="event.stopPropagation()" onclick="openLightbox('handbook_assets/blockide_overview.png', 'BlockIDE tự phân tích chính mã nguồn của mình (Render Graph Pipeline): siêu khối @group đóng/mở, bus Global State uiState, dây Enable if và minimap.')">
+            <img src="handbook_assets/blockide_overview.png" alt="BlockIDE Self-Hosted Dataflow Overview" style="max-height:210px;" />
+            <div class="shot-cap"><strong>Ảnh 1 — Dataflow tự thân (Self-Hosted):</strong> Siêu khối <code>@group</code>, bus <code>uiState</code>, dây <code>if</code> tím &amp; bước <code>#1..#11</code> (bấm để phóng to).</div>
+          </div>
+          <div class="shot-card" style="margin:0;" onmousedown="event.stopPropagation()" onclick="openLightbox('handbook_assets/blockide_agent_drawer.png', 'Ngăn Agent Chat tích hợp sẵn trong BlockIDE: chọn CLI (claude/codex/gemini), resume session cục bộ, gom hàng đợi batch theo từng khối và stream trực tiếp.')">
+            <img src="handbook_assets/blockide_agent_drawer.png" alt="BlockIDE Built-in Agent Chat Drawer" style="max-height:210px;" />
+            <div class="shot-cap"><strong>Ảnh 2 — Agent Drawer &amp; Batch Queue:</strong> Preset nằm ngay trong từng khối, chọn session <code>.claude/.codex</code> &amp; đẩy batch 1 lần (bấm để phóng to).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ZONE 4: BITLLM x BLOCKIDE NUMBERS & ANTI-HALLUCINATION ================= -->
+      <div class="node" id="n-savings" data-tour="8" style="left: 1270px; top: 1460px; width: 810px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-green">SỐ LIỆU ĐO THẬT TRÊN REPO BINARYLLM</div>
+            <h2>BitLLM × BlockIDE tiết kiệm bao nhiêu Token & Byte?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-savings')">Focus</button>
+        </div>
+        <p>Tất cả số liệu dưới đây được đo trực tiếp từ chính codebase hiện tại (<code>.blockide/index.yaml</code> và 296 bài tập đối chiếu 1-1 ở Stage 2):</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Hạng mục đo thực tế</th>
+              <th>Cách truyền thống (Full Text)</th>
+              <th>BlockIDE + BitLLM (.wasm)</th>
+              <th>Tiết kiệm thật</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Đọc ngữ cảnh <code>sft_blockide</code></strong></td>
+              <td>81.644 B (~20.411 tok)</td>
+              <td><code>index.yaml</code>: 11.308 B (~2.827 tok)</td>
+              <td><strong style="color:var(--green)">-86.1% token đọc</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Đọc ngữ cảnh <code>bitllm_project</code></strong></td>
+              <td>25.045 B (~6.261 tok)</td>
+              <td><code>index.yaml</code>: 4.777 B (~1.194 tok)</td>
+              <td><strong style="color:var(--green)">-80.9% token đọc</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Đọc ngữ cảnh <code>dataset/v3</code></strong></td>
+              <td>61.497 B (~15.374 tok)</td>
+              <td><code>index.yaml</code>: 12.074 B (~3.018 tok)</td>
+              <td><strong style="color:var(--green)">-80.4% token đọc</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Thân hàm (296 bài Stage 0/2)</strong></td>
+              <td>C median 178 B (mean 188.3 B)</td>
+              <td>.wasm median 150 B (mean 171.6 B)</td>
+              <td><strong style="color:var(--cyan)">-15.7% byte</strong> (đã gồm ~60B header)</td>
+            </tr>
+            <tr>
+              <td><strong>Ví dụ hàm <code>seconds_in_day</code></strong></td>
+              <td>Code C: <strong>292 B</strong> (~73 tok)</td>
+              <td>.wasm: <strong>94 B</strong> (47 patch, chạy local)</td>
+              <td><strong style="color:var(--green)">-67.8% byte / $0 API</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lệnh gọi hàm thư viện ngoài</strong></td>
+              <td><code>calculate_dot_product(a,b,n);</code> (31 B)</td>
+              <td><code>call 1</code> = <code>0x10 0x01</code> (<strong>2 B</strong> = 1 patch)</td>
+              <td><strong style="color:var(--green)">-93.5% byte</strong></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- INTERACTIVE TOKEN CALCULATOR -->
+        <div class="widget" onmousedown="event.stopPropagation()">
+          <div class="widget-title">Máy tính ước lượng Token Frontier API (dựa trên tỷ lệ đo thật)</div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+            <span>Quy mô dự án: <strong id="fnCountLbl" style="color:var(--green)">40 hàm</strong></span>
+            <span>Tiết kiệm Frontier API: <strong id="savePctLbl" style="color:var(--yellow)">~84%</strong></span>
+          </div>
+          <input type="range" id="fnSlider" min="10" max="200" step="5" value="40" oninput="updateCalc()" />
+          <div class="bar-wrap">
+            <div class="bar-head"><span>1 Frontier LLM đọc cả repo & tự viết tất</span><strong id="tradTokLbl">~36,000 tok</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="tradBar" style="width:100%; background:var(--red);"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-head"><span>BlockIDE (Agent 1 đọc YAML + viết Spec) + BitLLM local ($0)</span><strong id="blockTokLbl">~5,700 tok</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="blockBar" style="width:16%; background:var(--green);"></div></div>
+          </div>
+          <div class="muted" style="margin-top:6px;">Giả định từ số đo thật trên repo nhỏ/vừa (&lt;40 đồ thị): mỗi hàm ~600 B source (150 tok), Agent 1 chỉ đọc skeleton ~18% + viết spec ~85 tok/hàm; toàn bộ phần implement body chuyển cho BitLLM 88M chạy local ($0). Với monorepo lớn (&gt;40 đồ thị, như <code>hermes-agent-main</code> ~64k hàm), BlockIDE tự chuyển sang Progressive Disclosure 3 tầng (<code>index → files/&lt;module&gt; → subsystems</code>) để tránh phình <code>index.yaml</code>; còn khi đã biết chính xác tên hàm thì <code>grep</code> vẫn nhanh hơn.</div>
+        </div>
+      </div>
+
+      <div class="node" id="n-simulink" data-tour="9" style="left: 2120px; top: 1460px; width: 780px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-green">CHỐNG HALLUCINATION KIỂU SIMULINK</div>
+            <h2>Ví dụ thật: Khóa cứng Input/Output chặn lỗi LLM thường ra sao?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-simulink')">Focus</button>
+        </div>
+        <p>LLM viết code theo kiểu "viết 1 mạch 400 dòng" rất hay bị 3 bệnh: <strong>bịa tên hàm không tồn tại</strong>, <strong>lệch kiểu dữ liệu ngầm</strong>, và <strong>sửa chỗ A làm vỡ chỗ B</strong>. Kiến trúc Simulink Block + BitLLM chặn đứng cả 3:</p>
+
+        <div class="widget" onmousedown="event.stopPropagation()">
+          <div class="widget-title">Xem từng bước ví dụ thật từ Stage 0 & Bit Gym</div>
+          <div class="btn-row">
+            <button class="chip-btn active" onclick="showLoopStep(0, this)">1. Hợp đồng Spec</button>
+            <button class="chip-btn" onclick="showLoopStep(1, this)">2. So C (292B) vs Wasm (94B)</button>
+            <button class="chip-btn" onclick="showLoopStep(2, this)">3. Ví dụ Bit Gym thật</button>
+            <button class="chip-btn" onclick="showLoopStep(3, this)">4. Vòng lặp tự chẻ Block</button>
+          </div>
+          <div id="loopStepOut"></div>
+        </div>
+
+        <div class="callout good" style="margin-top:12px;">
+          <strong>Tại sao giảm Hallucination mạnh đến vậy?</strong><br/>
+          1. <strong>Không có chỗ để bịa API:</strong> Trong <code>.wasm</code>, hàm chỉ gọi được đúng các ID nằm trong <code>@import</code>. Bịa ra hàm số 99 là trình nạp Node 22 báo lỗi ngay lập tức ở milli-giây đầu tiên.<br/>
+          2. <strong>Kiểm chứng nhị phân không nhân nhượng:</strong> Mỗi block đều bị chạy qua <code>@example</code> + test ẩn trong sandbox. Sai 1 trường hợp biên (như số âm <code>-1 =&gt; 86399</code>) là bị chặn ngay, không bao giờ lọt vào codebase.<br/>
+          3. <strong>Vòng phản hồi học ngược cho Agent 1:</strong> Nếu Agent 2 làm sai 1 block quá phức tạp, Agent 1 tự học cách <em>chẻ block đó thành 2–3 block nhỏ hơn</em> cho đến khi 100% PASS!
+        </div>
+
+        <div class="shot-card" onmousedown="event.stopPropagation()" onclick="openLightbox('handbook_assets/blockide_block_contract.png', 'Chi tiết 1 Block trong BlockIDE với các cổng Input/Output đã được khóa hợp đồng rõ ràng.')">
+          <img src="handbook_assets/blockide_block_contract.png" alt="BlockIDE Expanded Block Contract" style="max-height:215px;" />
+          <div class="shot-cap"><strong>Ảnh thật BlockIDE:</strong> Khối mở rộng với cổng đầu vào/ra rõ ràng — BitLLM chỉ cần điền đúng phần ruột bên trong khối này.</div>
+        </div>
+      </div>
+
+      <!-- ================= ZONE 5: HONEST CRITIQUE & FRONTIER COMPARISON ================= -->
+      <div class="node" id="n-compare" data-tour="10" style="left: 3070px; top: 145px; width: 1540px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-red">SO SÁNH TRỰC DIỆN • FRONTIER & SMALL MODELS</div>
+            <h2>BitLLM (.wasm 88M) đứng đâu so với Gemma, Qwen, GPT-nano, Haiku & JEPA?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-compare')">Focus</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width:15%">Model / Hệ thống</th>
+              <th style="width:13%">Kích thước / Chạy</th>
+              <th style="width:15%">Giao tiếp & Suy luận (CoT)</th>
+              <th style="width:18%">Viết Code / Thuật toán</th>
+              <th style="width:19%">Xử lý Nhị phân / Bit thuần</th>
+              <th style="width:20%">Điểm mạnh nhất</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong style="color:var(--cyan)">BitLLM (.wasm)</strong><br/><span class="muted">Dự án của bạn</span></td>
+              <td><strong>88M</strong><br/>Local GPU (~176 MB), $0</td>
+              <td><span style="color:var(--red)"><strong>Rất kém</strong></span> — Không chat, không giải thích, không CoT</td>
+              <td>Chỉ tốt ở <strong>hàm lá nhỏ</strong> (&lt;1KB) có <code>@example</code> rõ</td>
+              <td><strong style="color:var(--green)">Bản năng gốc!</strong> Xuất thẳng <code>.wasm</code>, gói tin robot, bit thô</td>
+              <td>Chuyên gia "thợ tiện nhị phân" siêu rẻ, siêu gọn cho BlockIDE Agent 2</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen2.5-Coder</strong><br/><span class="muted">1.5B / 7B</span></td>
+              <td>1.5B–7B<br/>Local GPU (2–6 GB)</td>
+              <td>Tốt (biết giải thích & suy luận bằng chữ)</td>
+              <td><strong style="color:var(--green)">Rất mạnh</strong> — Thuật toán, Python/C/TS/Rust đủ loại</td>
+              <td>Kém (BPE tokenizer xé nát hex/bit)</td>
+              <td>Đối thủ local đáng gờm nhất nếu dùng <code>Qwen → C → zig cc → .wasm</code></td>
+            </tr>
+            <tr>
+              <td><strong>Gemma 2 / 3</strong><br/><span class="muted">2B / 4B / 9B</span></td>
+              <td>2B–9B<br/>Local / Edge</td>
+              <td>Rất tự nhiên, đa năng, hỗ trợ cả ảnh (Gemma 3)</td>
+              <td>Khá tốt cho tác vụ phổ thông</td>
+              <td>Kém (Tokenizer chữ)</td>
+              <td>Trợ lý đa năng chạy máy cá nhân, giao tiếp tốt</td>
+            </tr>
+            <tr>
+              <td><strong>GPT-4o-mini / GPT-nano</strong></td>
+              <td>Cloud API<br/>(siêu rẻ, siêu nhanh)</td>
+              <td><strong style="color:var(--green)">Xuất sắc</strong> — Hiểu ý mơ hồ, CoT nhanh</td>
+              <td>Mạnh, biết hầu hết thư viện hiện đại</td>
+              <td>Kém ở raw bit, nhưng viết C/Rust rồi compile rất giỏi</td>
+              <td>Rất hợp làm <strong>Agent 1</strong> giá rẻ cho BlockIDE</td>
+            </tr>
+            <tr>
+              <td><strong>Claude Haiku</strong></td>
+              <td>Cloud API<br/>(nhanh, bám spec tốt)</td>
+              <td><strong style="color:var(--green)">Xuất sắc</strong> — Tuân thủ cấu trúc & format cực chặt</td>
+              <td>Rất mạnh ở refactor, chia module, viết spec sạch</td>
+              <td>Kém ở raw bit, xuất sắc ở thiết kế kiến trúc</td>
+              <td>Ứng viên top đầu làm <strong>Agent 1 (Kiến trúc sư BlockIDE)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>JEPA (I-JEPA / V-JEPA)</strong></td>
+              <td>Vision / Video<br/>Encoder-Predictor</td>
+              <td><span style="color:var(--red)"><strong>Không có</strong></span> — Chỉ học vector ẩn của thế giới vật lý</td>
+              <td><span style="color:var(--red)"><strong>Không làm được</strong></span> — Không sinh token/code chính xác</td>
+              <td>Tốt cho tín hiệu liên tục (ảnh/video), không dành cho opcode rời rạc</td>
+              <td>Hiểu vật lý & ngữ cảnh liên tục mà không phí sức đoán pixel nhiễu</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="node" id="n-critique" data-tour="11" style="left: 3070px; top: 780px; width: 1540px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-red">PHẢN BIỆN THẲNG THẮN • KHÔNG TÔ HỒNG</div>
+            <h2>7 Nhược điểm cốt tử & Phản biện nghiêm khắc ý tưởng của bạn</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-critique')">Focus</button>
+        </div>
+        <p>Bạn yêu cầu phân tích và phản biện thẳng thắn — đây là 7 lỗ hổng lớn nhất của hướng đi <strong>BitLLM sinh thẳng `.wasm` trong BlockIDE</strong>:</p>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="crit-item">
+            <div class="crit-title">1. Không biết giao tiếp & không có "nháp suy nghĩ" (No CoT)</div>
+            Đúng như bạn tự nhận ra: BitLLM <code>.wasm</code> <strong>bị câm</strong>. Khi gặp bài toán khó, GPT-nano hay Haiku có thể "nghĩ thành tiếng" (Chain-of-Thought) từng bước trước khi viết code. Còn BitLLM phải phun thẳng byte mã máy ngay từ bit đầu tiên — không có không gian để suy luận nháp!
+          </div>
+
+          <div class="crit-item">
+            <div class="crit-title">2. Phản biện sắc nhất: "Trình biên dịch (zig cc) đã tồn tại rồi!"</div>
+            Đây là câu hỏi chí mạng nhất bất kỳ chuyên gia nào cũng sẽ hỏi bạn: <em>Tại sao phải bắt AI học thuộc header WebAssembly và bảng mã LEB128, trong khi lấy <strong>Qwen2.5-Coder 1.5B viết code C rồi chạy <code>zig cc</code> (mất 5 mili-giây, 0% sai cú pháp, tự tối ưu <code>-O3</code>)</strong> cũng ra file <code>.wasm</code>?!</em><br/>
+            → Nếu ở Stage 2 mà <code>C + zig cc</code> thắng áp đảo <code>.wasm</code>, bạn phải thừa nhận dùng compiler làm cầu nối thực tế hơn cho phần mềm thường!
+          </div>
+
+          <div class="crit-item">
+            <div class="crit-title">3. Vách đá 1-bit (Zero Error Tolerance)</div>
+            Trong tiếng Anh hay Python, gõ sai 1 chữ đôi khi vẫn đoán được hoặc sửa rất dễ. Trong <code>.wasm</code>, <strong>lệch đúng 1 bit</strong> ở độ dài section hay hằng số mã hóa LEB128 là toàn bộ file bị vứt sọt rác. Ta đã thấy tận mắt ở Stage 1 Bit Gym: các phép không có hằng số đạt <strong>100%</strong>, nhưng hễ có hằng số ngẫu nhiên LEB128 là tỷ lệ đúng tụt mạnh ngay!
+          </div>
+
+          <div class="crit-item">
+            <div class="crit-title">4. Hộp đen khó kiểm duyệt bảo mật (Debuggability)</div>
+            Con người không thể đọc <code>00 61 73 6d ... 41 80 08</code> để review code. Nếu bộ test <code>@example</code> bị thiếu trường hợp biên (ví dụ tràn số nguyên <code>INT_MAX</code>), mã <code>.wasm</code> vẫn PASS test nhưng tiềm ẩn bug chết người — bạn sẽ phải dùng trình dịch ngược (<code>wasm2wat</code>) mới đọc lại được.
+          </div>
+
+          <div class="crit-item mid">
+            <div class="crit-title">5. Khoảng cách tri thức quá lớn (88M vs Hàng nghìn tỷ token)</div>
+            Qwen/Gemma/Haiku đã đọc gần như toàn bộ GitHub, StackOverflow và sách giáo khoa thuật toán. BitLLM 88M chỉ học trên vài chục MB dữ liệu — nên nếu bạn bảo nó viết thuật toán Dijkstra hay mã hóa AES mà chưa có trong tập train, nó sẽ bó tay hoàn toàn.
+          </div>
+
+          <div class="crit-item mid">
+            <div class="crit-title">6. Gánh nặng bị đẩy sang Agent 1 & Giới hạn của kiểu Simulink</div>
+            Tách hàm toán học thuần (<code>f(x) =&gt; y</code>) thành block có <code>@example</code> thì cực kỳ đẹp. Nhưng 70% phần mềm thực tế là <strong>trạng thái (state), bất đồng bộ (async/network), giao diện UI, cơ sở dữ liệu</strong> — những thứ này cực khó ép vào hợp đồng input/output tĩnh. Nếu Agent 1 chẻ block kém, cả dây chuyền sẽ tắc ở Agent 1.
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px;">
+          <div class="crit-item mid" style="margin:0;">
+            <div class="crit-title">7. Đừng kỳ vọng JEPA là "viên đạn bạc" cho lập trình</div>
+            JEPA rất thông minh trong việc hiểu thế giới vật lý liên tục (robot nhìn camera, video), nơi ta muốn <em>bỏ qua</em> chi tiết nhiễu. Nhưng lập trình nhị phân là thế giới <strong>rời rạc tuyệt đối</strong>: không có khái niệm "gần đúng 99% số bit là chạy được". JEPA chỉ giúp bộ mã hóa hiểu ngữ nghĩa tốt hơn một chút, không thay thế bộ giải mã chính xác từng bit.
+          </div>
+          <div class="crit-item" style="margin:0;">
+            <div class="crit-title">8. Reward Hacking ở Stage 3 (Self-Play)</div>
+            Nếu trình chấm tự luyện chỉ chạy đúng 2–3 ví dụ <code>@example</code> lộ sẵn trong đề, AI sẽ học "ăn gian" (hardcode <code>if (x == 90061) return 3661;</code>) để ăn 100% điểm mà không hiểu thuật toán! Bắt buộc phải có <strong>test ẩn ngẫu nhiên (fuzzing / property tests)</strong> hoặc đối chiếu <strong>hàm chuẩn (reference oracle)</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="node" id="n-verdict" data-tour="12" style="left: 3070px; top: 1700px; width: 1540px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-green">KẾT LUẬN THỰC TẾ • SWEET SPOT</div>
+            <h2>Vậy ý tưởng của bạn có đáng làm không? CÓ — nếu đặt đúng chỗ!</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-verdict')">Focus</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div class="callout bad" style="margin:0;">
+            <strong>❌ ĐỪNG dùng BitLLM (.wasm) để:</strong>
+            <ul>
+              <li>Làm chatbot trả lời người dùng (thua trắng GPT-nano / Gemma / Haiku).</li>
+              <li>Tự thiết kế app web/backend phức tạp từ đầu đến cuối.</li>
+              <li>Thay thế hoàn toàn compiler C/Rust cho các thư viện nghiệp vụ lớn cần con người đọc và bảo trì.</li>
+            </ul>
+          </div>
+          <div class="callout good" style="margin:0;">
+            <strong>✅ NƠI Ý TƯỞNG CỦA BẠN TỎA SÁNG THẬT SỰ:</strong>
+            <ul>
+              <li><strong>"Thợ tiện nhị phân" cho BlockIDE:</strong> Agent 1 (Haiku/GPT-nano) lo giao tiếp, thiết kế và chẻ block; BitLLM 88M chạy local $0 chỉ lo điền thân các block tính toán/xử lý dữ liệu đã khóa <code>@example</code>.</li>
+              <li><strong>Self-Play Superoptimization (Stage 3):</strong> Tự sinh nhiều biến thể <code>.wasm</code>, chạy đo tốc độ & độ đúng trong Node 22 để tìm ra đoạn mã máy ngắn/nhanh hơn cả template thông thường.</li>
+              <li><strong>Thế giới KHÔNG CÓ Compiler (Robotics, Giao thức nhị phân, Embedded):</strong> Sinh thẳng gói tin cảm biến/điều khiển (như thử nghiệm MCP 100% lúc đầu) — nơi các LLM dùng BPE tokenizer hoàn toàn bất lực!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ZONE 6: INFORMATION THEORY, ARCH Q&A & 2025-2026 ADVANCEMENTS ================= -->
+      <div class="node" id="n-infotheory" data-tour="13" style="left: 110px; top: 2770px; width: 1380px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge">LÝ THUYẾT THÔNG TIN (CLAUDE SHANNON)</div>
+            <h2>Loss và Bits/Byte (BPB) tính thế nào? Vì sao "Hiểu sâu = Nén giỏi"?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-infotheory')">Focus</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div>
+            <p>Với mỗi bit trong thân hàm (<code>0</code> hoặc <code>1</code>), model đưa ra độ tự tin <code>p</code> cho đáp án đúng. Mức phạt (Binary Cross-Entropy) cho 1 bit là <code>loss = -ln(p)</code>:</p>
+            <ul>
+              <li>Đoán chắc và đúng (<code>p = 0.99</code>) → <code>loss ≈ 0.01</code>.</li>
+              <li>Đoán bừa 50/50 như tung đồng xu (<code>p = 0.50</code>) → <code>loss = 0.693</code> (<code>8.0 bits/byte</code>).</li>
+              <li>Đoán tự tin nhưng sai (<code>p = 0.05</code>) → <code>loss = 3.00</code> (như Step 1 của Stage 2C: <code>1.13</code> vì <code>r4.pt</code> tưởng phải viết chữ ASCII!).</li>
+            </ul>
+            <p>Đổi sang <strong>bits/byte (BPB)</strong>: <code>BPB = loss / ln(2) × 8 ≈ loss × 11.54</code>.<br/>
+            Kiểm chứng trên Step 1200 Stage 2C: <code>0.0664 × 11.54 = 0.767 bits/byte</code> (nén xuống còn <strong>9.6%</strong> dung lượng gốc!).</p>
+          </div>
+          <div>
+            <div class="callout info" style="margin-top:0;">
+              <strong>Tránh hiểu nhầm: Nén 9.6% KHÔNG phải cắt 9.6% đầu rồi đoán mò 90.4% sau!</strong><br/>
+              Theo <strong>Arithmetic Coding</strong> của Shannon, nếu người gửi và người nhận cùng có 1 bộ não BitLLM 88M để gửi 1 khối 800 bit:
+              <ul>
+                <li>Ở ~720 bit dễ (AI tự tin 99% và đúng) → tốn ~0 bit gửi.</li>
+                <li>Chỉ ở ~77 ngã rẽ bất ngờ (AI phân vân 50/50) → gửi 1 bit "gợi ý" chọn nhánh!</li>
+                <li>Tổng chỉ cần gửi <strong>77 bit (= 9.6%)</strong> là khôi phục lại <strong>chính xác 100.00% cả 800 bit gốc</strong> (lossless).</li>
+              </ul>
+            </div>
+            <div class="widget" onmousedown="event.stopPropagation()" style="margin-top:8px;">
+              <div class="widget-title">Thử độ tự tin p của AI → xem Loss &amp; Tỷ lệ nén Shannon</div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;">
+                <span>Độ tự tin đáp án đúng: <strong id="pValLbl" style="color:var(--cyan)">93.6%</strong></span>
+                <span>Loss: <strong id="lossValLbl" style="color:var(--yellow)">0.066</strong> | BPB: <strong id="bpbValLbl" style="color:var(--green)">0.76</strong> (còn <strong id="compValLbl">9.6%</strong>)</span>
               </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node proc">
-                <span class="io-tag">Khung trượt + Núm vặn</span><br/>
-                Gom 8 công tắc → 1 tờ hồ sơ<br/>
-                + Khung 3 ô nhìn lướt quá khứ
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node out">
-                <span class="io-tag">Đầu ra</span><br/>
-                <b>32 tờ hồ sơ</b><br/>
-                (mỗi tờ ghi 128 số lẻ)
-              </div>
-            </div>
-          </div>
-
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Số <code>0</code> độn bên trái (Left Zero-Padding) liên quan gì đến việc cấm nhìn trộm tương lai?"
-          </div>
-          <div class="story">
-            <b class="st">📝 Ví dụ che đáp án bài thi:</b>
-            Giả sử bạn đang làm <b>Câu 1 (<code>x₁</code>)</b> và dùng 1 cái khung giấy có <b>3 lỗ</b>:<br/>
-            • Nếu bạn đặt <b>lỗ ở GIỮA</b> vào Câu 1 (kiểu mặc định) → <b>lỗ bên PHẢI sẽ soi trúng Câu 2 (<code>x₂</code> — tương lai!)</b>. Thế là bạn đã ăn gian nhìn trộm đáp án!<br/>
-            • Để <b>tuyệt đối không ăn gian</b> (gọi là <b>Causal</b>), bạn phải đặt <b>lỗ ngoài cùng bên PHẢI</b> vào Câu 1 → 2 lỗ còn lại sẽ nằm về bên TRÁI (quá khứ). Nhưng lúc đứng ở Câu 0 (câu đầu tiên), bên trái chẳng có câu nào cả! Thế là ta <b>đặt tạm 2 tờ giấy trắng ghi số <code>0</code> vào bên trái</b> để cái khung 3 lỗ luôn vừa khít mà không bao giờ thò sang bên phải!
-          </div>
-
-          <!-- WIDGET 2 -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🧪 Kéo thử thanh trượt: Xem khung 3 ô có ăn gian nhìn sang bên phải không!</span>
-              <div class="btn-row">
-                <button id="padSymBtn" class="btn danger" onclick="setPadMode('sym')">❌ Kiểu mặc định (Đặt giữa → Lộ đáp án)</button>
-                <button id="padLeftBtn" class="btn active" onclick="setPadMode('left')">✅ Kiểu Causal (Đặt tờ số 0 bên TRÁI)</button>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:12px; font-size:14px; margin-bottom:8px;">
-              <span>Đang làm tới câu: <b id="curPosLabel" style="color:var(--yellow)">Câu 1 (x₁)</b></span>
-              <input id="convSlider" type="range" min="0" max="4" value="1" oninput="renderPadSim()" style="flex:1; max-width:260px;" />
-            </div>
-            <div id="padTape" class="tape"></div>
-            <div id="padStatus" class="status-banner ok"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 3 ==================== -->
-      <section id="ch3" class="chapter">
-        <div class="chap-header">
-          <span class="badge purple">Chương 03 • Máy 2 (Máy Đọc &amp; Nhớ — Transformer)</span>
-          <h2>Trò chơi Tìm Sách trong Thư Viện (Q, K, V) &amp; 3 Linh kiện phụ</h2>
-        </div>
-
-        <div class="card">
-          <h3>1. Ba linh kiện phụ cực dễ hiểu (định nghĩa trước khi lắp vào Máy 2)</h3>
-          <div class="def-grid">
-            <div class="def-box purple">
-              <div class="def-title">🏷️ ① Đánh số trang (Positional Emb)</div>
-              Máy 2 đọc cả xấp 32 tờ hồ sơ cùng lúc như thể xấp giấy bị rơi tung tóe — nó không tự biết tờ nào đứng trước, tờ nào đứng sau. Ta dán thêm <b>số trang #0, #1, #2...</b> (dưới dạng danh sách số) vào từng tờ!
-            </div>
-            <div class="def-box">
-              <div class="def-title">🔊 ② Chỉnh âm lượng (LayerNorm)</div>
-              Nếu tờ hồ sơ có con số phình to lên <code>99999</code> thì máy sẽ bị "chói tai" (tính toán sai lệch). Bộ chỉnh âm lượng tự động đưa 128 số trên từng tờ về mức <b>vừa tai, đồng đều nhau</b>!
-            </div>
-            <div class="def-box green">
-              <div class="def-title">✏️ ③ Ghi chú bên lề (Residual +)</div>
-              Sau khi suy nghĩ xong 1 vòng, thay vì xé tờ hồ sơ cũ viết lại từ đầu, Máy 2 <b>giữ nguyên tờ cũ rồi chỉ cộng thêm ghi chú mới</b>: <code>mới = cũ + ghi_chú</code>. Nhờ vậy lúc sửa lỗi, thông tin không bao giờ bị thất lạc!
+              <input type="range" id="pSlider" min="5" max="99" step="1" value="94" oninput="updateInfoCalc()" />
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="card">
-          <h3>2. Cơ chế Q, K, V là gì? (Ví dụ Thư Viện Sách!)</h3>
-          <div class="story">
-            <b class="st">📚 Ví dụ Tìm Sách trong Thư Viện:</b>
-            Giả sử Robot đang đứng ở <b>Tờ #2 (chuẩn bị đóng kẹp gắp vật)</b> và cần nhớ lại xem ở các tờ trước, cánh tay vừa đi tới góc bao nhiêu độ. Máy 2 sẽ tự làm 3 việc cho mỗi tờ hồ sơ bằng 3 bộ núm vặn riêng (<code>W_Q, W_K, W_V</code>):<br/>
-            • <b>Q (Câu hỏi bạn cầm trên tay):</b> <i>"Có tờ cũ nào ghi góc cánh tay vừa di chuyển không?"</i><br/>
-            • <b>K (Nhãn dán ngoài bìa của các tờ cũ):</b> Tờ #0 dán nhãn <i>"Mở đầu"</i>, Tờ #1 dán nhãn <i>"Góc di chuyển = 80°"</i>.<br/>
-            • <b>V (Nội dung thật bên trong tờ sách):</b> Mở Tờ #1 ra sẽ lấy được thông tin <i>"Góc là 80° nhé!"</i>.<br/><br/>
-            <b>Tấm bìa đen che tương lai (Causal Mask):</b> Mọi tờ đứng <b>sau lưng bạn</b> (Tờ #3, #4...) bị dán băng dính đen che kín → độ khớp bị ép cứng bằng <b><code>0%</code></b>!<br/>
-            <b>Nhiều Đầu Chú Ý (4 Heads):</b> Thay vì chỉ 1 người đi tìm sách, có <b>4 người bạn đi tìm song song 4 chủ đề khác nhau</b> (Bạn 1 tìm góc khớp, Bạn 2 tìm lực kẹp, Bạn 3 tìm đầu gói lệnh, Bạn 4 tìm thứ tự bước) rồi gộp kết quả lại!
+      <div class="node" id="n-archdeep" data-tour="14" style="left: 1530px; top: 2770px; width: 1480px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-purple">HỎI-ĐÁP SÂU VỀ KIẾN TRÚC</div>
+            <h2>Conv1D, Bottleneck MLP, LoRA, MLA &amp; VLA (Conv2D): Thứ gì hợp với BitLLM?</h2>
           </div>
-
-          <div class="math-box">
-            <div class="math-box-title">Hộp Đen Máy 2 (Causal Self-Attention)</div>
-            <div class="io-flow">
-              <div class="io-node in">
-                <span class="io-tag">Đầu vào</span><br/>
-                <b>32 tờ hồ sơ</b><br/>
-                (chưa biết chuyện của các tờ ở xa)
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node proc">
-                <span class="io-tag">Hỏi–Đáp Q, K, V</span><br/>
-                So <b>Câu hỏi Q</b> với <b>Nhãn K</b> của các tờ quá khứ → Che tương lai = <code>0%</code> → Góp <b>Nội dung V</b> về!
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node out">
-                <span class="io-tag">Đầu ra</span><br/>
-                <b>32 tờ hồ sơ mới</b><br/>
-                (mỗi tờ giờ đã có trí nhớ của cả câu chuyện trước nó!)
-              </div>
-            </div>
-          </div>
-
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Vậy lúc đầu máy có biết viết Câu hỏi (Q) hay dán Nhãn (K) đâu — Gradient Descent dạy chúng kiểu gì?"
-          </div>
-          <p>
-            <b>Cực kỳ tự nhiên:</b> Lúc mới sinh, máy viết Câu hỏi (Q) và dán Nhãn (K) <b>bừa bãi ngẫu nhiên</b> → nên nó mở nhầm sách lung tung → đoán sai bit → <b>bị phạt điểm (Loss cao)</b>.<br/>
-            Khi chạy <b>Gradient Descent</b> (vặn nhẹ núm <code>W_Q, W_K, W_V</code>):<br/>
-            • Hễ lần nào lỡ mở trúng <b>Tờ #1 (Góc 80°)</b> mà thấy <b>Điểm Phạt giảm mạnh</b> → máy lập tức vặn núm kéo Câu hỏi (Q) của Tờ #2 và Nhãn (K) của Tờ #1 <b>khớp chặt vào nhau hơn nữa</b>!<br/>
-            • Hễ mở tờ nào làm Điểm Phạt tăng → máy vặn núm đẩy chúng <b>lệch nhau ra</b> để lần sau không mở tờ đó nữa!
-          </p>
-
-          <!-- WIDGET 3 -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🎛️ Bấm thử "Vặn núm 1 lần" xem máy tự học cách tìm đúng Tờ #1 (Góc 80°)</span>
-              <div class="btn-row">
-                <button class="btn success" onclick="trainQKVStep()">⚡ Chạy 1 bước sửa lỗi (Gradient Descent)</button>
-                <button class="btn" onclick="resetQKV()">↺ Làm lại từ đầu (Ngẫu nhiên)</button>
-              </div>
-            </div>
-            <div style="font-size:13px; color:var(--yellow); margin-bottom:8px;">
-              Số lần đã vặn núm: <b id="qkvStep">0</b> | Điểm Phạt (Loss): <b id="qkvLoss">0.693</b>
-            </div>
-            <div id="qkvBars"></div>
-            <div id="qkvMsg" class="status-banner ok"></div>
-          </div>
+          <button class="focus-btn" onclick="flyToNode('n-archdeep')">Focus</button>
         </div>
-      </section>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:20%">Khái niệm</th>
+              <th style="width:45%">Cơ chế hoạt động (giải thích bình dân)</th>
+              <th style="width:35%">Có hợp với BitLLM 88M không?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2 lớp Conv1D ở đầu</strong><br/><span class="muted">16 bit + kernel 3</span></td>
+              <td>Lớp 1 gom <code>16 bit (2 B) → 1 patch</code>; Lớp 2 trộn <code>3 patch liền kề (48 bit = 6 B)</code>. Không xếp sâu vì ngay sau là 12 lớp Attention nhìn xuyên cả 1.024 B.</td>
+              <td><strong style="color:var(--green)">Đang dùng &amp; rất hợp</strong> (chuẩn ViT/MegaByte: stem nông ~2%, dồn ~95% vào Transformer).</td>
+            </tr>
+            <tr>
+              <td><strong>Bottleneck MLP</strong><br/><span class="muted">768→192→768</span></td>
+              <td>Autoencoder thắt cổ chai giúp nhẹ hơn 16× nhưng làm <strong>"sập kho ký ức"</strong> (các luật lập trình đè lên nhau). MLP chuẩn cố tình <em>phình to 4×</em> (<code>768→3072→768</code>).</td>
+              <td><strong style="color:var(--red)">KHÔNG thay MLP!</strong> Chỉ tốt cho ảnh/nén mượt, dở cho mã máy chính xác từng bit.</td>
+            </tr>
+            <tr>
+              <td><strong>LoRA</strong><br/><span class="muted">768→16→768 song song</span></td>
+              <td>Khóa cứng cuốn sách gốc <code>r4.pt</code> (176 MB), chỉ kẹp thêm tờ giấy note mỏng ~3–5 MB cho từng kỹ năng mới (không làm quên ngôn ngữ cũ).</td>
+              <td><strong style="color:var(--green)">Rất tiện khi đóng gói</strong> 1 não gốc + nhiều tờ note nóng (Python / Wasm / Robot).</td>
+            </tr>
+            <tr>
+              <td><strong>MLA</strong><br/><span class="muted">DeepSeek KV-Cache</span></td>
+              <td>Dùng nút thắt cổ chai nén bộ nhớ nháp KV-Cache để tiết kiệm ~90% VRAM khi đọc ngữ cảnh siêu dài (hàng trăm nghìn token).</td>
+              <td><strong style="color:var(--yellow)">Chưa cần lúc này</strong> (1.024 B chỉ tốn vài MB KV-Cache; chỉ cần khi đọc &gt;64 KB).</td>
+            </tr>
+            <tr>
+              <td><strong>VLA &amp; Conv2D</strong><br/><span class="muted">OpenVLA / π₀</span></td>
+              <td>VLA dùng <strong>Conv2D</strong> cắt ô ảnh 2D (trên–dưới–trái–phải) + Transformer + <strong>Action Chunking</strong> (sinh cả chùm động tác).</td>
+              <td><strong>Không</strong> dùng Conv2D cho code/Wasm (1D); nhưng <strong>Kiến trúc lai (Conv2D ảnh + Conv1D bit)</strong> là đỉnh cao cho Robot!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-      <!-- ==================== CHƯƠNG 4 ==================== -->
-      <section id="ch4" class="chapter">
-        <div class="chap-header">
-          <span class="badge">Chương 04 • Máy 3 (Máy Viết Lại Từng Bit)</span>
-          <h2>Hai người phối hợp vẽ tranh &amp; Chiêu "Dịch Phải 2 Lần"</h2>
+      <div class="node" id="n-frontier2026" data-tour="15" style="left: 3050px; top: 2770px; width: 1560px;">
+        <div class="node-head">
+          <div>
+            <div class="node-badge badge-green">ĐỘT PHÁ TRANSFORMER 2025–2026 &amp; LỘ TRÌNH BITLLM v4</div>
+            <h2>Nghiên cứu mới nhất đang đi về đâu — và nâng cấp gì cho BitLLM?</h2>
+          </div>
+          <button class="focus-btn" onclick="flyToNode('n-frontier2026')">Focus</button>
         </div>
-
-        <div class="card">
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Có phải Máy 2 biến các mảnh thành hồ sơ trí nhớ, rồi ta train thêm 1 máy lặp qua từng mảnh để đoán mảnh tiếp theo không?"
+        <div style="display:grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px;">
+          <div>
+            <ul style="margin-top:4px;">
+              <li><strong>BLT — Byte Latent Transformer (Meta FAIR):</strong> Bỏ Tokenizer giống BitLLM, nhưng dùng <strong>Dynamic Patching theo Entropy</strong> — chỗ dễ gom 6–8 byte, chỗ khó (opcode/hằng số) cắt mịn 1–2 byte!</li>
+              <li><strong>H-Net (U-Net Dynamic Chunking):</strong> Tự học cách cắt byte thành cụm từ đầu đến cuối theo hình chữ U; trên code &amp; DNA đánh bại cả BPE Transformer lớn gấp đôi!</li>
+              <li><strong>Diffusion LLMs (dLLMs):</strong> Sinh <strong>song song 2 chiều</strong> bằng khử nhiễu mặt nạ — vừa nhanh gấp 5–10× vừa nhìn thấy cả đầu lẫn đuôi (trị dứt điểm lỗi đoán trước độ dài section &amp; XOR checksum!).</li>
+              <li><strong>Titans (Google Research):</strong> Bộ nhớ dài hạn tự cập nhật trọng số ngay lúc chạy dựa trên <em>độ bất ngờ (Surprise)</em> → ngữ cảnh &gt;2 triệu token.</li>
+              <li><strong>Hybrid Linear + Full Attention (Qwen3-Next / Gated DeltaNet):</strong> Xen kẽ 3 lớp Linear $O(N)$ + 1 lớp Full Attention.</li>
+              <li><strong>Fine-Grained MoE + Test-Time Compute + Muon/QK-Norm:</strong> Bật ~3–5% chuyên gia mỗi token, nghĩ nháp System 2, và chuẩn hóa QK cho train siêu mượt.</li>
+            </ul>
           </div>
-          <div class="story">
-            <b class="st">🎨 Ví dụ 2 người phối hợp vẽ tranh (Máy 2 + Máy 3):</b>
-            <b>Đúng tới 95% rồi!</b> Hãy tưởng tượng 2 họa sĩ cùng làm việc trong 1 đội:<br/>
-            • <b>Họa sĩ 1 (Máy 2 — Nhìn bức tranh lớn):</b> Chỉ được nhìn các ô <b>đứng trước</b> ô cần vẽ (gọi là <b>Dịch phải lần 1</b>), rồi nói thầm 1 câu gợi ý cho Họa sĩ 2: <i>"Theo cốt truyện nãy giờ, ô tiếp theo chắc chắn là góc 80° đấy!"</i><br/>
-            • <b>Họa sĩ 2 (Máy 3 — Chấm từng nét 0/1):</b> Nghe câu gợi ý đó, rồi viết ra <b>lần lượt từng công tắc một</b> trong 8 công tắc của ô mới: viết xong công tắc 0 → nhìn công tắc 0 để viết công tắc 1 → ... → viết hết 8 công tắc (gọi là <b>Dịch phải lần 2</b>).<br/><br/>
-            <b>Điểm tuyệt vời:</b> Cả 3 cỗ máy được nối dây với nhau thành <b>1 đội duy nhất</b> — khi Họa sĩ 2 vẽ sai 1 công tắc, cả 3 cỗ máy cùng sửa núm vặn cùng một lúc!
-          </div>
-
-          <div class="math-box">
-            <div class="math-box-title">Hộp Đen Máy 3 (LocalBitDecoder — Cho 1 Mảnh 8 công tắc)</div>
-            <div class="io-flow">
-              <div class="io-node in">
-                <span class="io-tag">Đầu vào</span><br/>
-                1. Câu gợi ý từ Máy 2 (1 tờ hồ sơ quá khứ)<br/>
-                2. Những công tắc đã viết trong mảnh này
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node proc">
-                <span class="io-tag">Máy 3 siêu gọn</span><br/>
-                Chỉ 2 tầng nhỏ, chạy cực nhanh
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node out">
-                <span class="io-tag">Đầu ra</span><br/>
-                <b>8 số lẻ</b> (xác suất <code>0%..100%</code>)<br/>
-                cho 8 công tắc tiếp theo!
-              </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="callout good" style="margin:0;">
+              <strong>🚀 Áp dụng NGAY trên 88M hiện tại ($0 / ít credit):</strong>
+              <ul style="margin:6px 0 0;">
+                <li><strong>Test-Time Compute local:</strong> Sinh 16 ứng viên song song → lọc bằng Sandbox Node 22 (đẩy mạnh Pass@k).</li>
+                <li><strong>Stage 3 Self-Play + Fuzzing:</strong> Tự luyện trên bài PASS có test ẩn chống Reward Hacking.</li>
+                <li><strong>Tách kế toán cơ học:</strong> Như Stage 2C (chỉ sinh opcode, Python đóng khung).</li>
+              </ul>
+            </div>
+            <div class="callout info" style="margin:0;">
+              <strong>🧬 Lộ trình kiến trúc BitLLM v4 (nếu train từ đầu):</strong>
+              <ul style="margin:6px 0 0;">
+                <li><strong>#1 Dynamic Patching (BLT / H-Net)</strong> thay cho patch cố định 16 bit.</li>
+                <li><strong>#2 Discrete Diffusion Decoder</strong> cho khối nhị phân có ràng buộc 2 chiều (header/checksum).</li>
+                <li><strong>#3 QK-Norm + Muon Optimizer</strong> để hội tụ nhanh &amp; ổn định.</li>
+              </ul>
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- ==================== CHƯƠNG 5 ==================== -->
-      <section id="ch5" class="chapter">
-        <div class="chap-header">
-          <span class="badge purple">Chương 05 • Robot, Camera, Tờ Tiền &amp; Két Sắt</span>
-          <h2>Vì sao Robot học góc chuẩn <code>0.78°</code> nhưng lại trượt <code>XOR Checksum</code>?</h2>
-        </div>
+    </div><!-- /#world -->
+  </div><!-- /#viewport -->
 
-        <div class="card">
-          <h3>1. Ba chiến tích thật bạn vừa tự train thành công trên Google Colab</h3>
-          <table class="clean">
-            <thead>
-              <tr><th>Thí nghiệm</th><th>Đầu vào</th><th>Kết quả bạn chạy được</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>1. Gói lệnh MCP</b></td>
-                <td>2 lệnh mồi (64 công tắc)</td>
-                <td><b>100% hợp lệ</b> — tự nhớ góc <code>80°</code> &amp; <code>110°</code>, làm trọn 7 bước gắp-thả!</td>
-              </tr>
-              <tr>
-                <td><b>2. Binary VLA</b></td>
-                <td>32 công tắc Cảm biến mới toanh</td>
-                <td><b>20/20 (100%)</b> khớp từng công tắc cả 224 công tắc hành động!</td>
-              </tr>
-              <tr>
-                <td><b>3. Camera (u, v) → Tay máy 2 khớp</b></td>
-                <td>Tọa độ điểm ảnh Camera <code>(u, v)</code></td>
-                <td>Đoán góc khớp lệch trung bình chỉ <b>0.78°</b> (siêu chuẩn!), nhưng mã kiểm tra <b>XOR Checksum</b> chỉ qua <b>13.3%</b>.</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="story">
-            <b class="st">💵 Ví dụ Tờ Tiền (MSB vs LSB) &amp; Két Sắt (XOR Checksum):</b>
-            • <b>Tại sao phải phạt nặng Bit bên trái (MSB-Weighted Loss)?</b> Hãy nhìn tờ tiền <code>185,000đ</code>: nếu viết nhầm số <b>ngoài cùng bên trái</b> (<code>1 → 9</code> thành <code>985,000đ</code>), bạn lệch ngay <b>800,000đ</b>! Còn nhầm số <b>ngoài cùng bên phải</b> (<code>5 → 6</code> thành <code>186,000đ</code>) chỉ lệch <b>1,000đ</b>! Góc robot cũng vậy: sai bit bên trái (MSB) làm cánh tay <b>vung mạnh 128°</b> cực nguy hiểm, nên ta phạt nặng gấp 4 lần ở các bit bên trái!<br/><br/>
-            • <b>Tại sao AI cực giỏi tính góc (lệch chỉ 0.78°) nhưng lại dở XOR Checksum (chỉ đúng 13.3%)?</b><br/>
-            Tính góc cánh tay giống như <b>ném bóng vào rổ</b> — lệch 1 chút (`0.78°`) bóng vẫn lọt rổ, AI cực kỳ giỏi kiểu bài toán trơn tru này! Còn <b>XOR Checksum</b> giống như <b>mở khóa két sắt 8 chữ số</b>: chỉ lệch đúng 1° ở góc cuối cùng là mật khẩu két sắt đổi sang số khác hoàn toàn!<br/>
-            👉 <b>Bài học ngoài đời thật:</b> Để AI lo việc nó giỏi nhất (<b>tính góc cánh tay từ Camera</b>), còn việc tính mã khóa Checksum và kiểm tra an toàn thì để <b>code Python bình thường</b> làm (chính xác 100%, không bao giờ sai)!
-          </div>
-
-          <!-- WIDGET 4: 2-DOF ROBOT ARM -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🤖 Tự tay thử: Lật 1 công tắc bên TRÁI (MSB) vs bên PHẢI (LSB) trên cánh tay Robot!</span>
-              <div class="btn-row">
-                <button class="btn danger" onclick="flipBitDemo(0)">💥 Lật công tắc bên TRÁI (MSB #0)</button>
-                <button class="btn success" onclick="flipBitDemo(7)">👌 Lật công tắc bên PHẢI (LSB #7)</button>
-                <button class="btn" onclick="resetBitDemo()">↺ Về như cũ</button>
-              </div>
-            </div>
-            <div class="robot-grid">
-              <div>
-                <canvas id="armCanvas" width="310" height="270"></canvas>
-                <div style="font-size:12.5px; color:var(--muted); margin-top:6px; text-align:center;">
-                  👆 Click vào vùng tối để chọn điểm Camera <code>(u, v)</code> mới!
-                </div>
-              </div>
-              <div>
-                <div style="font-size:14px; margin-bottom:10px;">
-                  <b>Điểm Camera thấy:</b> <code id="armCam">(99, 221)</code><br/>
-                  <b>Tay máy đúng (Xanh):</b> <code id="armGT">θ₁ = 67°, θ₂ = 80°</code><br/>
-                  <b>Tay máy bị lỗi bit (Đỏ):</b> <code id="armPred">θ₁ = 67°, θ₂ = 80°</code>
-                </div>
-                <div style="font-size:13px; color:var(--muted);">
-                  8 công tắc của góc <b>θ₁</b> (bạn có thể click từng ô để tự bật/tắt!):
-                </div>
-                <div id="theta1Bits" class="bit-pills"></div>
-                <div id="armDiag" class="status-banner ok"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 6 ==================== -->
-      <section id="ch6" class="chapter">
-        <div class="chap-header">
-          <span class="badge green">Chương 06 • Con Vẹt vs Học sinh thi Vấn đáp</span>
-          <h2>Tại sao gõ <code>"Hello"</code> vào mô hình đọc file lại nhảy ra code?</h2>
-        </div>
-
-        <div class="card">
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Mình train AI trên các file bình thường thì lúc mình gõ 'Hello', nó sẽ nối 'world!' rồi xả ra một đống code đúng không?"
-          </div>
-
-          <div class="story">
-            <b class="st">🦜 Đúng 100%! Hãy phân biệt 2 kiểu AI:</b>
-            • <b>Kiểu 1 — Con Vẹt Siêu Trí Nhớ (Base Model — Bước 8 bạn vừa chạy):</b> Nó chỉ biết <b>nối tiếp</b> những gì giống sách nó đã đọc. Khi bạn cho nó đọc file code PyTorch <code>activation.py</code>, nó tự đoán từng công tắc `0/1` để viết ra đúng chữ <b><code>SELU.png</code></b> và nén file xuống chỉ còn <b>39.5%</b>! Nhưng nó chưa hiểu thế nào là "trả lời câu hỏi".<br/><br/>
-            • <b>Kiểu 2 — Học Sinh Thi Vấn Đáp (Prompt → Response — Bước 6 &amp; 7 bạn vừa chạy):</b> Sau khi con vẹt đã biết chữ, ta luyện tiếp cho nó theo đúng khuôn mẫu <b><code>[ĐỀ BÀI] → [CÂU TRẢ LỜI]</code></b>, và cô giáo <b>chỉ chấm điểm phạt trên phần <code>[CÂU TRẢ LỜI]</code></b> (bỏ qua phần Đề bài — gọi là <i>Loss Masking</i>). Nhờ vậy nó biết nghe lệnh của bạn hoặc nghe tín hiệu từ Camera để trả lời đúng ý!
-          </div>
-
-          <div class="result-box">
-Kết quả thật của bạn ở Bước 8 (chỉ từ từng công tắc 0 và 1!):
-Đề mồi:    :: ../scripts/activation_images/
-AI tự viết: SELU.png   (Nén file code chưa từng thấy xuống chỉ còn 39.5%!)
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 7 ==================== -->
-      <section id="ch7" class="chapter">
-        <div class="chap-header">
-          <span class="badge yellow">Chương 07 • Kế hoạch bước tiếp theo của bạn</span>
-          <h2>Nạp hết file trên máy? Tự tạo Dataset? Hay tăng kích thước AI?</h2>
-        </div>
-
-        <div class="card">
-          <h3>1. Hai khái niệm cuối cùng (siêu dễ hiểu) trước khi quyết định</h3>
-          <div class="def-grid">
-            <div class="def-box yellow">
-              <div class="def-title">🍲 ① Độ Lộn Xộn (Entropy: 0 → 8)</div>
-              • <b>Ít lộn xộn (4 – 5 điểm):</b> Sách, code <code>.py</code> → có quy luật rõ ràng → AI học cực nhanh!<br/>
-              • <b>Lộn xộn tối đa (~8 điểm):</b> File nén <code>.zip</code>, ảnh <code>.jpg</code>, video <code>.mp4</code> → giống <b>bát súp chữ cái bị khuấy tung</b>, chẳng còn quy luật gì → AI không thể học được gì!
-            </div>
-            <div class="def-box pink">
-              <div class="def-title">🧠 ② Học Vẹt (Overfitting)</div>
-              Cho một học sinh quá thông minh (920,000 núm vặn) đọc đi đọc lại <b>chỉ 1 tờ giấy nhỏ (50 KB)</b> tới 5,000 lần → thuộc lòng tờ giấy cũ (<code>Train = 0.049</code>) nhưng gặp tờ mới thì làm kém hơn (<code>Val = 0.273</code>)!
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>2. Trả lời thẳng 3 câu hỏi "Bước tiếp theo" của bạn</h3>
-          <table class="clean">
-            <thead>
-              <tr><th style="width:28%;">Câu hỏi của bạn</th><th>Lời khuyên thực tế</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>① Có nên ném TẤT CẢ file trên máy tính vào train không?</b></td>
-                <td>
-                  <b>KHÔNG nên ném hết!</b><br/>
-                  • <b>Nên nạp:</b> File code (<code>.py, .c, .js</code>), file chữ (<code>.txt, .md</code>), log robot, hoặc file thực thi có cấu trúc — và <b>dán nhãn đầu/cuối mỗi loại file</b> để AI không trộn lung tung.<br/>
-                  • <b>Phải bỏ ra:</b> File nén/ảnh/video/mã hóa (bát súp lộn xộn <code>Entropy &gt; 7.5</code>, chỉ làm nhiễu AI) và <b>tuyệt đối không nạp</b> file chứa mật khẩu / dữ liệu cá nhân!
-                </td>
-              </tr>
-              <tr>
-                <td><b>② Tìm bộ cặp Prompt/Output có sẵn hay tự tạo?</b></td>
-                <td>
-                  • <b>Nếu làm AI nói chuyện / viết code:</b> Tải bộ có sẵn miễn phí trên HuggingFace (như <b>TinyStories</b>, <b>CodeAlpaca</b>) — tự gõ tay không bao giờ đủ dữ liệu.<br/>
-                  • <b>Nếu làm AI điều khiển Robot (giao thức MCP riêng của bạn):</b> <b>Tự tạo bằng trình mô phỏng vật lý</b> (như MuJoCo hoặc PyBullet) giống hệt Bước 6–7! Bạn có thể tạo miễn phí hàng chục nghìn bài tập <code>(Camera → Lệnh Robot)</code> sạch hoàn hảo rồi mới nạp thêm dữ liệu robot thật!
-                </td>
-              </tr>
-              <tr>
-                <td><b>③ Có nên tăng số Núm Vặn (Params) của AI không?</b></td>
-                <td>
-                  <b>Quy tắc vàng: Tăng Dữ liệu TRƯỚC, tăng Núm Vặn SAU!</b><br/>
-                  Với 50 KB dữ liệu như vừa rồi, 920K núm vặn đã bị thừa (học vẹt). Bạn chỉ nên tăng lên <b>5M – 15M núm vặn</b> khi đã có ít nhất <b>5 MB – 20 MB</b> dữ liệu sạch!
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- WIDGET 5 -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🧭 Bảng gợi ý kích thước AI &amp; chiến lược cho Google Colab của bạn</span>
-            </div>
-            <div class="advisor-grid">
-              <div class="field">
-                <label>Bạn muốn làm dự án nào tiếp theo?</label>
-                <select id="advGoal" onchange="updateAdvisor()">
-                  <option value="robotics">🤖 Robot AI (Camera → Lệnh MCP)</option>
-                  <option value="code">💻 AI viết Code / Text (Pre-train + Dạy trả lời)</option>
-                  <option value="binary">💾 AI đọc nhiều loại file (.py + .txt + .exe)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Dung lượng dữ liệu sạch bạn có: <b id="advDataLabel" style="color:var(--cyan)">5 MB – 20 MB</b></label>
-                <input id="advData" type="range" min="1" max="5" value="3" oninput="updateAdvisor()" />
-              </div>
-            </div>
-            <div id="advCards" class="rec-cards"></div>
-            <div id="advNote" class="status-banner ok" style="margin-top:12px;"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 8 ==================== -->
-      <section id="ch8" class="chapter">
-        <div class="chap-header">
-          <span class="badge purple">Chương 08 • So sánh hai thế giới AI</span>
-          <h2><code>BitLLM</code> vs <code>Diffusion</code>: Nếu dùng <code>BitLLM</code> để vẽ ảnh thì khác gì?</h2>
-        </div>
-
-        <div class="card">
-          <h3>1. Hai cách tạo ra dữ liệu hoàn toàn trái ngược</h3>
-          <div class="def-grid">
-            <div class="def-box">
-              <div class="def-title">🖨️ BitLLM (Kiểu Máy In Kim)</div>
-              Vẽ <b>từng bit / từng ô một</b>, đi từ <b>góc trên-trái sang phải, hết dòng trên mới xuống dòng dưới</b>.<br/>
-              • Đang vẽ nửa trên thì <b>chưa thấy nửa dưới</b>.<br/>
-              • Đã in ra rồi thì <b>không quay lại sửa được</b>!
-            </div>
-            <div class="def-box purple">
-              <div class="def-title">🗿 Diffusion (Kiểu Nhà Điêu Khắc)</div>
-              Bắt đầu từ <b>1 bức ảnh toàn nhiễu hột (như TV mất sóng)</b>, rồi <b>tẩy nhiễu dần dần khắp toàn bộ bức ảnh cùng một lúc</b> qua 10–30 vòng.<br/>
-              • Nhìn thấy <b>toàn cảnh 2 chiều</b> ngay từ bước đầu.<br/>
-              • Phác thảo dáng mờ trước, rồi tô nét rõ dần!
-            </div>
-          </div>
-
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Nếu dùng BitLLM để vẽ ảnh thì có khác gì Diffusion không?"
-          </div>
-          <ul>
-            <li><b>1. Tốc độ:</b> Một bức ảnh nhỏ <code>64×64</code> màu RGB đã có tới <b>98,304 công tắc (bit)</b>! Nếu không nén bằng bộ mã hóa ảnh (<b>VQ-VAE</b>), <code>BitLLM</code> phải chạy từng bước một rất lâu, còn <code>Diffusion</code> chỉ cần ~20 vòng tẩy nhiễu cho cả bức ảnh!</li>
-            <li><b>2. Bố cục ảnh:</b> Vì <code>BitLLM</code> chỉ nhìn quá khứ (phía trên &amp; bên trái), nó dễ vẽ phần dưới hơi lệch bố cục với phần trên. Ngược lại, <code>Diffusion</code> nhìn cả 4 hướng nên vẽ ảnh độ phân giải cao mượt và cân đối hơn.</li>
-            <li><b>3. Điểm mạnh riêng của BitLLM:</b> Vì mọi thứ (chữ, code, ảnh, lệnh robot) đều chung 1 kiểu chuỗi nối tiếp, <b>1 mô hình duy nhất</b> có thể vừa viết chữ, vừa gọi lệnh MCP, vừa vẽ ảnh!</li>
-          </ul>
-
-          <!-- WIDGET 6: BITLLM VS DIFFUSION IMAGE GEN -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🎨 Mô phỏng trực tiếp: Cùng vẽ 1 bức ảnh Robot 16×16 — BitLLM vs Diffusion</span>
-              <div class="btn-row">
-                <button class="btn success" onclick="playDiffDemo()">▶ Chạy so sánh song song</button>
-                <button class="btn" onclick="stepDiffDemo()">⏭ Nhích 1 bước</button>
-                <button class="btn" onclick="resetDiffDemo()">↺ Đặt lại</button>
-              </div>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; text-align:center;">
-              <div>
-                <div style="font-size:13.5px; font-weight:800; color:var(--cyan); margin-bottom:8px;">
-                  🖨️ BitLLM (In từng ô: Trái → Phải, Trên → Dưới)
-                </div>
-                <canvas id="bitImgCanvas" width="224" height="224" style="background:#050811; border:1px solid var(--border); border-radius:10px; image-rendering:pixelated; max-width:224px; width:100%;"></canvas>
-                <div id="bitImgStat" style="font-size:12.5px; color:var(--muted); margin-top:6px;">Đã in: 0 / 256 ô</div>
-              </div>
-              <div>
-                <div style="font-size:13.5px; font-weight:800; color:var(--purple); margin-bottom:8px;">
-                  🗿 Diffusion (Tẩy nhiễu toàn ảnh cùng lúc)
-                </div>
-                <canvas id="diffImgCanvas" width="224" height="224" style="background:#050811; border:1px solid var(--border); border-radius:10px; image-rendering:pixelated; max-width:224px; width:100%;"></canvas>
-                <div id="diffImgStat" style="font-size:12.5px; color:var(--muted); margin-top:6px;">Vòng tẩy nhiễu: 0 / 16 (Nhiễu 100%)</div>
-              </div>
-            </div>
-            <div id="diffExplain" class="status-banner ok" style="margin-top:12px;">
-              👉 Bấm <b>"▶ Chạy so sánh song song"</b> để tận mắt thấy sự khác biệt giữa cách vẽ <b>từng dòng</b> của BitLLM và cách <b>hiện nét dần toàn ảnh</b> của Diffusion!
-            </div>
-          </div>
-
-          <div class="story">
-            <b class="st">🤖 Công thức mạnh nhất thế giới Robotics hiện nay (Kết hợp cả 2!):</b>
-            • <b>Phần Não trên (giống BitLLM / Transformer):</b> Đọc Camera, hiểu câu lệnh của người dùng, và suy luận chiến lược / gọi Tool kiểu MCP.<br/>
-            • <b>Phần Tay dưới (Diffusion Policy):</b> Nhận gợi ý từ Não trên, rồi "tẩy nhiễu" để vẽ ra <b>toàn bộ đường đi mượt mà cho 16 bước khớp tiếp theo</b> — không bao giờ bị lỗi nhảy bit cao MSB làm giật cánh tay!
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 9 ==================== -->
-      <section id="ch9" class="chapter">
-        <div class="chap-header">
-          <span class="badge yellow">Chương 09 • Mở rộng &amp; Tối ưu tốc độ</span>
-          <h2>Học file <code>.jpg / .mp4 / .bin</code> &amp; 4 Bí kíp Tăng tốc <code>BitLLM</code></h2>
-        </div>
-
-        <!-- PART 1: HIGH ENTROPY FILES -->
-        <div class="card">
-          <h3>1. Muốn AI học file "lộn xộn cao" (<code>.jpg</code>, <code>.mp4</code>, <code>.bin</code>) thì làm sao?</h3>
-          <div class="story">
-            <b class="st">🥤 Ví dụ Ly Sinh Tố:</b>
-            Một bức ảnh gốc hay video gốc thực ra <b>rất có quy luật</b> (bầu trời toàn màu xanh, khung hình sau giống khung hình trước). Nhưng thuật toán nén <b>JPEG / MP4</b> đã xay nhuyễn quy luật đó thành <b>ly sinh tố bit lộn xộn (Entropy ~7.95 / 8)</b> để file nhẹ nhất có thể. Bắt AI học thẳng từ file <code>.mp4</code> nén giống như bắt đầu bếp học công thức nấu ăn bằng cách nếm ly sinh tố đã xay!
-          </div>
-
-          <table class="clean">
-            <thead>
-              <tr><th style="width:24%;">Loại file</th><th>Cách xử lý chuẩn</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>📷 Ảnh <code>.jpg</code> &amp; Video <code>.mp4</code></b></td>
-                <td><b>Giải nén ra trước khi đưa vào AI!</b> Dùng Python mở về <b>điểm ảnh thô (Raw Pixels)</b> hoặc mã hóa qua bộ nén thông minh <b>VQ-VAE</b> (cách Sora, DALL-E, Gemini đang dùng). Khi đó quy luật màu sắc quay trở lại → AI học nhanh và đẹp hơn gấp <b>10–50 lần</b>!</td>
-              </tr>
-              <tr>
-                <td><b>💾 File <code>.bin</code> chưa nén</b><br/><span class="muted">(Firmware, <code>.exe</code>, log robot)</span></td>
-                <td>Entropy thường chỉ khoảng <code>4.5 – 6.8</code> → <b>nhét thẳng vào <code>BitLLM</code> học ngon lành</b> (không cần giải nén)!</td>
-              </tr>
-              <tr>
-                <td><b>🧩 File <code>.bin</code> hỗn hợp</b><br/><span class="muted">(Code lẫn vùng nén/mã hóa)</span></td>
-                <td>Đo Entropy từng khúc <b>256 byte</b>: khúc nào có cấu trúc (<code>Entropy &lt; 7.2</code>) thì cho AI học (<code>mask = 1</code>), khúc nào bị nén/mã hóa (<code>Entropy &gt; 7.5</code>) thì <b>đặt <code>mask = 0</code> bỏ qua</b> để không làm nhiễu núm vặn!</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- PART 2: 4 WAYS TO MAKE BITLLM FASTER -->
-        <div class="card">
-          <h3>2. Bốn bí kíp làm <code>BitLLM</code> sinh nhanh hơn (nhả nhiều bit cùng lúc!)</h3>
-          <p class="muted">
-            Ở Bước 4, <code>BitLLM</code> sinh từng bit một nên khá chậm. Dưới đây là <b>4 hướng nâng cấp thực chiến</b> giúp tăng tốc từ <b>8× đến hơn 100×</b>:
-          </p>
-
-          <div class="def-grid">
-            <div class="def-box">
-              <div class="def-title">⚡ ① KV-Cache (Không đọc lại sách từ trang 1!)</div>
-              Hiện tại mỗi khi viết thêm 1 bit, máy lại đọc lại từ bit 0 tới cuối. Với <b>KV-Cache</b>, ta <b>lưu lại Nhãn (<code>K</code>) và Nội dung (<code>V</code>)</b> của các mảnh cũ vào bộ nhớ — mỗi bước mới chỉ tính đúng 1 mảnh mới!<br/>
-              👉 <b>Nhanh hơn 10–50×</b>, chất lượng <b>giống hệt 100%</b>.
-            </div>
-            <div class="def-box green">
-              <div class="def-title">📦 ② Nhả cả 8 bit (1 Byte) trong 1 bước!</div>
-              Thay vì để Máy 3 lặp 8 lần đoán <code>0/1</code>, ta dùng 1 lớp cuối chọn thẳng <b>1 trong 256 tổ hợp 8-bit</b> trong đúng 1 phát!<br/>
-              👉 <b>Nhanh hơn đúng 8×</b>, vẫn đọc/xuất mọi file nhị phân (<code>.py, .exe, MCP</code>) và giữ trọn quan hệ giữa 8 bit.
-            </div>
-            <div class="def-box yellow">
-              <div class="def-title">📝 ③ Trợ lý đoán nháp + Sếp lớn chấm 1 phát (Speculative Decoding)</div>
-              Cho 1 AI <b>trợ lý siêu nhỏ</b> đoán nháp trước 16–32 bit trong nháy mắt. Sau đó <b>Sếp lớn (<code>BitLLM</code> chính)</b> chỉ cần chạy <b>1 lần song song duy nhất</b> để chấm bài — đúng bao nhiêu bit đầu thì duyệt nhận luôn 1 phát!<br/>
-              👉 <b>Nhanh hơn 3–5×</b>, đầu ra <b>chuẩn xác 100%</b> (Gemini &amp; ChatGPT đang dùng!).
-            </div>
-            <div class="def-box purple">
-              <div class="def-title">🗿 ④ Lai BitLLM + Diffusion (Block Diffusion)</div>
-              Giữa các gói lệnh (vd gói MCP 32-bit) vẫn đi từ trái → phải. Nhưng <b>bên trong mỗi gói 32-bit</b>, dùng Diffusion tẩy nhiễu để sinh <b>cả 32 bit song song</b> chỉ trong ~4 bước thay vì 32 bước!
-            </div>
-          </div>
-
-          <div class="math-box" style="margin-top:18px;">
-            <div class="math-box-title">So sánh tốc độ sinh dữ liệu ước tính (so với BitLLM gốc ở Bước 4)</div>
-            <div class="bar-row">
-              <div>BitLLM gốc (1 bit/bước)</div>
-              <div class="bar-track"><div class="bar-fill" style="width:4%"></div></div>
-              <div style="font-family:monospace; text-align:right; color:var(--muted);">1×</div>
-            </div>
-            <div class="bar-row">
-              <div>+ Đầu ra 1 Byte (256 lựa chọn)</div>
-              <div class="bar-track"><div class="bar-fill" style="width:18%"></div></div>
-              <div style="font-family:monospace; text-align:right; color:var(--cyan);">~8×</div>
-            </div>
-            <div class="bar-row">
-              <div>+ KV-Cache (nhớ quá khứ)</div>
-              <div class="bar-track"><div class="bar-fill" style="width:52%"></div></div>
-              <div style="font-family:monospace; text-align:right; color:var(--green);">~30×</div>
-            </div>
-            <div class="bar-row">
-              <div>+ KV-Cache + 1 Byte + Speculative</div>
-              <div class="bar-track"><div class="bar-fill" style="width:96%"></div></div>
-              <div style="font-family:monospace; text-align:right; color:var(--yellow);">100×+ 🚀</div>
-            </div>
-          </div>
-
-          <div class="story" style="margin-bottom:0;">
-            <b class="st">🎯 Gợi ý thực hành gọn nhất cho bạn trên Colab:</b>
-            Nếu muốn tăng tốc ngay mà code vẫn ngắn gọn dễ hiểu, hãy kết hợp <b>① KV-Cache</b> + <b>② Đầu ra 256 tổ hợp (1 Byte/bước)</b> — tốc độ sinh sẽ tăng vọt hàng chục lần mà bạn không mất đi khả năng đọc/xuất mọi loại file nhị phân!<br/><br/>
-            ✅ <b>Đã làm thật!</b> Bí kíp ① + ② giờ đã chạy trong <code>dataset/v3/bitllm_fast.py</code> — xem <a href="#ch10" style="color:var(--green)">Chương 10</a> để biết cách hoạt động và <b>số đo thật</b> (nhanh hơn 14–33× trên laptop CPU).
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CHƯƠNG 10 ==================== -->
-      <section id="ch10" class="chapter">
-        <div class="chap-header">
-          <span class="badge green">Chương 10 • Bí kíp ① + ② đã thành thật</span>
-          <h2>Sổ tay ghi nhớ (<code>KV-Cache</code>) &amp; Đoán cả chữ cái 1 lần (<code>Byte Head</code>)</h2>
-        </div>
-
-        <!-- PART 1: WHY SLOW -->
-        <div class="card">
-          <h3>1. Vì sao bản cũ sinh chậm như rùa?</h3>
-          <div class="qa-box">
-            <b class="q">❓ Câu hỏi của bạn:</b>
-            "Tăng tốc gấp ~30× bằng KV-Cache + Byte Head để chat / sinh nhạc / vẽ ảnh mượt ngay trên laptop CPU — nghĩa là sao?"
-          </div>
-          <div class="story">
-            <b class="st">✏️ Ví dụ bạn nhỏ chép chính tả:</b>
-            Cô giáo đọc chính tả, bạn nhỏ mỗi lần viết thêm <b>1 nét</b> lại <b>đọc to cả bài từ chữ đầu tiên</b> rồi mới viết nét tiếp. Bài dài 128 chữ, mỗi chữ có 8 nét (8 công tắc) → để viết 1 chữ mới bạn ấy phải đọc lại cả bài <b>8 lần</b>!<br/><br/>
-            Hàm <code>generate_raw_bytes</code> cũ làm y hệt: với <b>mỗi công tắc</b> mới, nó cho chạy lại <b>cả 3 Cỗ máy</b> trên toàn bộ quá khứ. Trên laptop CPU, mỗi chữ cái mất khoảng <b>0,4–0,7 giây</b> — vẽ 1 bức ảnh 24×24 mất tới <b>~12 phút</b>.
-          </div>
-        </div>
-
-        <!-- PART 2: KV CACHE -->
-        <div class="card">
-          <h3>2. Bí kíp ① KV-Cache: Mỗi tờ hồ sơ chỉ làm <b>đúng 1 lần</b> rồi cất vào tủ</h3>
-          <div class="story">
-            <b class="st">📚 Nhớ lại Thư viện Q-K-V ở Chương 03:</b>
-            Mỗi tờ hồ sơ quá khứ có 1 <b>Nhãn gáy sách (<code>K</code>)</b> và 1 <b>Nội dung (<code>V</code>)</b>. Nhãn và nội dung của tờ cũ <b>không bao giờ thay đổi</b> khi ta viết thêm chữ mới (vì nhờ <b>tấm bìa che tương lai</b>, tờ cũ không được nhìn tờ mới). Vậy thì tính lại làm gì?<br/><br/>
-            👉 <b>KV-Cache = cuốn sổ tay:</b> tờ nào làm xong thì chép <code>K</code>, <code>V</code> của nó vào sổ, cất đi. Khi có tờ mới, Máy 2 chỉ cần tính <b>đúng 1 tờ mới</b> rồi tra sổ tay cho phần quá khứ.
-          </div>
-
-          <div class="def-grid">
-            <div class="def-box">
-              <div class="def-title">🤫 Phát hiện quan trọng nhờ "Dịch Phải 2 Lần" (Chương 04)</div>
-              Trong lúc Máy 3 viết 16 công tắc của <b>mảnh hiện tại</b>, câu gợi ý của Máy 2 chỉ dựa trên các <b>mảnh trước</b> → câu gợi ý <b>không đổi suốt cả mảnh</b>!<br/>
-              👉 Máy 2 (8 tầng to, nặng nhất) chỉ phải chạy <b>1 lần cho mỗi mảnh</b> thay vì 16 lần.
-            </div>
-            <div class="def-box green">
-              <div class="def-title">🪟 Máy 1 chỉ cần nhớ 2 mảnh cuối</div>
-              Khung trượt 3 ô (Chương 02) chỉ nhìn <b>mảnh hiện tại + 2 mảnh trước</b>. Nên Máy 1 chỉ giữ lại <b>2 mảnh cuối</b> trong túi áo, không phải gom lại cả cuốn truyện.
-            </div>
-            <div class="def-box yellow">
-              <div class="def-title">🧩 Lưu ý về kích thước mảnh</div>
-              Để dễ hiểu, các chương trước vẽ mỗi mảnh là 8 công tắc. Trong bản <code>v3</code> thật, <b>mỗi mảnh = 16 công tắc = 2 chữ cái (2 byte)</b>. Vì thế Máy 2 chạy <b>1 lần cho mỗi 2 chữ cái</b>.
-            </div>
-          </div>
-
-          <div class="math-box">
-            <div class="math-box-title">Hộp Đen KVCacheBitGenerator (dataset/v3/bitllm_fast.py)</div>
-            <div class="io-flow">
-              <div class="io-node in">
-                <span class="io-tag">Đầu vào</span><br/>
-                1. <b>1 mảnh mới</b> vừa viết xong (16 công tắc)<br/>
-                2. Sổ tay <code>K</code>, <code>V</code> của các mảnh cũ
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node proc">
-                <span class="io-tag">Chỉ tính 1 tờ</span><br/>
-                Máy 1 (nhớ 2 mảnh cuối) → Máy 2 (8 tầng, tra sổ tay)
-              </div>
-              <div class="io-arrow">➔</div>
-              <div class="io-node out">
-                <span class="io-tag">Đầu ra</span><br/>
-                Câu gợi ý cho mảnh tiếp theo<br/>
-                + sổ tay dày thêm 1 trang
-              </div>
-            </div>
-          </div>
-
-          <!-- WIDGET A -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🧪 Kéo thử: Muốn viết 1 chữ cái mới, Máy 2 phải xử lý bao nhiêu tờ hồ sơ?</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:12px; font-size:14px; margin-bottom:8px;">
-              <span>Độ dài quá khứ: <b id="kvCtxLabel" style="color:var(--yellow)">128 chữ cái</b></span>
-              <input id="kvCtx" type="range" min="16" max="512" step="16" value="128" oninput="renderKV()" style="flex:1; max-width:300px;" />
-            </div>
-            <div id="kvBars"></div>
-            <div id="kvMsg" class="status-banner ok"></div>
-          </div>
-
-          <div class="story" style="margin-bottom:0;">
-            <b class="st">🏋️ Ít việc hơn cả nghìn lần, sao chỉ nhanh hơn ~30 lần?</b>
-            Mỗi lần Máy 2 chạy — dù chỉ 1 tờ — nó vẫn phải <b>mở kho 25 triệu núm vặn</b> (khoảng <b>100 MB</b>) ra đọc từ đầu đến cuối. Giống như hỏi thủ thư 1 câu thôi nhưng thủ thư vẫn phải <b>đi bộ hết dãy tủ sách</b>. Trên laptop, việc "đi bộ" này tốn khoảng <b>8 mili-giây cho mỗi chữ cái</b> — đó là <b>bức tường tốc độ</b> mà sổ tay không phá được. Phần còn lại là thời gian Máy 3 làm việc.
-          </div>
-        </div>
-
-        <!-- PART 3: BYTE HEAD -->
-        <div class="card">
-          <h3>3. Bí kíp ② Byte Head: Nhìn cả 256 chữ cái rồi mới chọn</h3>
-          <div class="story">
-            <b class="st">🌳 Ví dụ Cây ngã rẽ 8 tầng:</b>
-            Mỗi chữ cái là 8 công tắc. Hãy tưởng tượng 1 cái cây: ở gốc rẽ trái (<code>0</code>) hoặc phải (<code>1</code>), mỗi nhánh lại rẽ đôi tiếp... sau 8 lần rẽ ta có <b>256 chiếc lá</b> = 256 chữ cái có thể có.<br/><br/>
-            • <b>Cách cũ (đi từng bước):</b> đứng ở mỗi ngã rẽ, chọn nhánh <b>trông có vẻ tốt nhất lúc đó</b>, không bao giờ quay đầu. Có thể đi lạc vào 1 nhánh "đông người nhưng toàn lá nhỏ".<br/>
-            • <b>Byte Head:</b> Máy 3 rất nhỏ (chỉ 2 tầng), nên ta cho nó <b>chạy thử mọi nhánh cùng lúc</b>: tổng cộng chỉ <b>255 ngã rẽ</b> (1 + 2 + 4 + … + 128), gom thành <b>3 đợt chạy</b> thay vì 8. Xác suất của mỗi chiếc lá = <b>nhân xác suất 8 ngã rẽ trên đường đi</b> — chính xác tuyệt đối, <b>không cần train lại</b>!
-          </div>
-
-          <!-- WIDGET B -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="widget-title">🧪 Cây mini 3 tầng (8 lá): Đi từng bước vs Byte Head</span>
-              <div class="btn-row">
-                <button id="treeGreedyBtn" class="btn" onclick="setTreeMode('greedy')">🚶 Đi từng bước (chọn nhánh to nhất)</button>
-                <button id="treeByteBtn" class="btn active" onclick="setTreeMode('byte')">🌳 Byte Head (nhìn hết lá)</button>
-              </div>
-            </div>
-            <div id="treeBox"></div>
-            <div id="treeMsg" class="status-banner ok"></div>
-          </div>
-
-          <div class="def-grid">
-            <div class="def-box green">
-              <div class="def-title">🎯 Chọn đúng chữ cái chắc nhất</div>
-              Khi cần câu trả lời ổn định (vd Agent 2 viết code để chấm <code>Pass@1</code>), Byte Head chọn <b>chiếc lá to nhất trong 256 lá</b>, không bị lạc như cách đi từng bước.
-            </div>
-            <div class="def-box purple">
-              <div class="def-title">🎛️ Núm "Sáng tạo" chuẩn hơn</div>
-              Có đủ 256 xác suất trong tay nên chỉnh được <b>nhiệt độ</b>, <b>top-k</b>, <b>top-p</b> ở mức chữ cái — giống hệt cách ChatGPT chọn chữ.
-            </div>
-            <div class="def-box pink">
-              <div class="def-title">🛑 Biết tự dừng gọn gàng</div>
-              Chữ cái <code>0xFF</code> (Hết bài) giờ chỉ là <b>1 chiếc lá</b> → vừa chọn trúng là dừng ngay, không phải đoán lần lượt 8 công tắc <code>1</code>.
-            </div>
-          </div>
-
-          <div class="qa-box">
-            <b class="q">❓ Khác gì bí kíp ② ở Chương 09?</b>
-            Chương 09 đề xuất <b>lắp thêm 1 lớp mới</b> chọn 1 trong 256 tổ hợp — cách đó phải <b>train lại</b>. Byte Head ở đây <b>dùng lại nguyên Máy 3 cũ</b>, chỉ đổi cách hỏi, nên checkpoint <code>bitllm_omni_v3_rope.pt</code> dùng được ngay. Đổi lại, trên CPU nó <b>hơi chậm hơn</b> cách đi từng bước có sổ tay (vì phải tính 255 ngã rẽ thay vì 8) — bù lại được 3 lợi ích ở trên. Trên GPU, chạy song song nên gần như không mất thêm thời gian.
-          </div>
-        </div>
-
-        <!-- PART 4: SLIDING WINDOW -->
-        <div class="card">
-          <h3>4. Bàn học chỉ có chỗ cho 64 mảnh: dọn bàn thế nào?</h3>
-          <div class="story">
-            <b class="st">🧹 Ví dụ dọn bàn học:</b>
-            Lúc học, BitLLM chỉ quen nhìn <b>128 chữ cái quá khứ</b> (64 mảnh). Khi bàn đầy, bản mới <b>dọn đi 1/4 số tờ cũ nhất</b>, rồi chép lại sổ tay cho các tờ còn lại, đánh số trang lại từ <code>0</code> — đúng như lúc đi học.<br/>
-            ⚠️ Luật vàng (đã sửa từ trước, không được phá!): <b>chỉ được dọn nguyên mảnh</b>, không bao giờ cắt giữa 1 chữ cái, nếu không mọi công tắc sẽ lệch 1 ô và máy sinh ra rác.
-          </div>
-        </div>
-
-        <!-- PART 5: RESULTS -->
-        <div class="card">
-          <h3>5. Kết quả đo thật trên laptop CPU</h3>
-          <table class="clean">
-            <thead>
-              <tr><th>Tình huống</th><th>Bản cũ</th><th>Sổ tay + đi từng bước</th><th>Sổ tay + Byte Head</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>💬 Chat / Code / Nhạc</b><br/><span class="muted">bàn học 128 chữ cái</span></td>
-                <td>~410–470 ms/chữ</td>
-                <td>20–28 ms (<b style="color:var(--green)">17–21×</b>)</td>
-                <td>24–34 ms (<b style="color:var(--green)">14–17×</b>)</td>
-              </tr>
-              <tr>
-                <td><b>🤖 Agent 2 viết hàm</b><br/><span class="muted">đề bài 212 chữ, bàn 512 chữ</span></td>
-                <td>674 ms/chữ</td>
-                <td>20,7 ms (<b style="color:var(--yellow)">33×</b>)</td>
-                <td>24,5 ms (<b style="color:var(--yellow)">28×</b>)</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="bar-row">
-            <div>🖼️ Vẽ ảnh 24×24 (1.728 chữ cái)</div>
-            <div class="bar-track"><div class="bar-fill" style="width:6%"></div></div>
-            <div style="font-family:monospace; text-align:right; color:var(--green);">~12 phút → 46 giây</div>
-          </div>
-          <div class="bar-row">
-            <div>🤖 Agent 2 viết thân hàm 60 chữ</div>
-            <div class="bar-track"><div class="bar-fill" style="width:4%"></div></div>
-            <div style="font-family:monospace; text-align:right; color:var(--green);">40 giây → 1,5 giây</div>
-          </div>
-          <p class="muted">Đề bài càng dài thì bản cũ càng chậm (vì phải đọc lại nhiều hơn), còn bản mới gần như không đổi — nên Agent 2 với đề bài dài được lợi nhiều nhất. Số đo có dao động giữa các lần chạy.</p>
-
-          <div class="def-grid">
-            <div class="def-box green">
-              <div class="def-title">✅ Có thật sự "giống hệt" không? Đã kiểm tra!</div>
-              • Số dự đoán có sổ tay vs tính lại từ đầu: lệch tối đa <code>0.00000077</code> (sai số làm tròn).<br/>
-              • Byte Head vs thử vét cạn cả 256 chữ: lệch <code>≤ 0.0000014</code>, tổng xác suất đúng bằng <code>1</code>.<br/>
-              • Chế độ <code>mode="bit"</code> cùng hạt giống ngẫu nhiên → sinh ra <b>giống hệt từng chữ cái</b> với hàm cũ (khi dọn bàn từng mảnh một, <code>slide_bytes=2</code>).
-            </div>
-            <div class="def-box yellow">
-              <div class="def-title">⌨️ Thử ngay trên laptop</div>
-              <code>cd dataset/v3</code><br/>
-              <code>python bitllm_fast.py chat</code><br/>
-              <code>python bitllm_fast.py code "Write a function to reverse a string."</code><br/>
-              <code>python bitllm_fast.py music</code> · <code>image</code><br/>
-              <code>python bitllm_fast.py bench</code> (đo tốc độ) · <code>check</code> (kiểm tra giống hệt)
-            </div>
-          </div>
-          <div class="story" style="margin-bottom:0;">
-            <b class="st">🔌 Không phải sửa code cũ:</b>
-            <code>generate_raw_bytes</code> trong <code>train_colab_v3.py</code> giờ <b>tự dùng bản nhanh</b> (<code>use_cache=True</code>) nếu có file <code>bitllm_fast.py</code> bên cạnh. Muốn chạy kiểu cũ để so sánh thì đặt <code>use_cache=False</code>. Muốn lấy mẫu từng công tắc như ngày xưa thì đặt <code>mode="bit"</code>.
-          </div>
-        </div>
-      </section>
-    </main>
+  <!-- LIGHTBOX MODAL FOR CLICK-TO-ZOOM SCREENSHOTS -->
+  <div id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Preview" />
+    <div id="lightboxCap"></div>
   </div>
 
   <script>
-    window.addEventListener('scroll', () => {
-      const h = document.documentElement;
-      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
-      document.getElementById('progressBar').style.width = pct + '%';
+    // =========================================================================
+    // 1. INFINITE CANVAS CAMERA (PAN, ZOOM TO CURSOR, SMOOTH FLY-TO, MINIMAP)
+    // =========================================================================
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+    const gridLayer = document.getElementById('gridLayer');
+    const zoomLabel = document.getElementById('zoomLabel');
+    const minimapWrap = document.getElementById('minimapWrap');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mmCtx = minimapCanvas.getContext('2d');
 
-      const sections = document.querySelectorAll('section.chapter');
-      let current = 'ch0';
-      sections.forEach(s => { if (window.scrollY >= s.offsetTop - 160) current = s.id; });
-      document.querySelectorAll('#toc a').forEach(a => {
-        a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    const WORLD_W = 4720;
+    const WORLD_H = 3700;
+
+    let cam = { x: 60, y: 40, scale: 0.55 };
+    let animFrame = null;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0, cx: 0, cy: 0 };
+
+    const tourOrder = [
+      'n-origin', 'n-pivot1', 'n-conv', 'n-arch88', 'n-wasm',
+      'n-jepa', 'n-stage2', 'n-handoff', 'n-savings', 'n-simulink',
+      'n-compare', 'n-critique', 'n-verdict',
+      'n-infotheory', 'n-archdeep', 'n-frontier2026'
+    ];
+    let tourIdx = 0;
+
+    function applyTransform() {
+      world.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
+      const gs = 28 * cam.scale;
+      gridLayer.style.backgroundSize = `${gs}px ${gs}px`;
+      gridLayer.style.backgroundPosition = `${cam.x % gs}px ${cam.y % gs}px`;
+      zoomLabel.textContent = `${Math.round(cam.scale * 100)}%`;
+      drawMinimap();
+    }
+
+    function cancelAnim() {
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+    }
+
+    function animateTo(tx, ty, ts, duration = 420) {
+      cancelAnim();
+      const sx = cam.x, sy = cam.y, ss = cam.scale;
+      const t0 = performance.now();
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        const e = 1 - Math.pow(1 - p, 3);
+        cam.x = sx + (tx - sx) * e;
+        cam.y = sy + (ty - sy) * e;
+        cam.scale = ss + (ts - ss) * e;
+        applyTransform();
+        if (p < 1) animFrame = requestAnimationFrame(tick);
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function flyToNode(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      document.querySelectorAll('.node.active-focus').forEach(n => n.classList.remove('active-focus'));
+      el.classList.add('active-focus');
+      const idx = tourOrder.indexOf(id);
+      if (idx >= 0) tourIdx = idx;
+
+      const nx = el.offsetLeft, ny = el.offsetTop;
+      const nw = el.offsetWidth, nh = el.offsetHeight;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const padX = 90, padY = 130;
+      const targetScale = Math.min(1.02, Math.max(0.42, Math.min((vw - padX) / nw, (vh - padY) / nh)));
+      const tx = (vw - nw * targetScale) / 2 - nx * targetScale;
+      const ty = (vh - nh * targetScale) / 2 - ny * targetScale + 18;
+      animateTo(tx, ty, targetScale, 460);
+    }
+
+    function stepTour(delta) {
+      tourIdx = (tourIdx + delta + tourOrder.length) % tourOrder.length;
+      flyToNode(tourOrder[tourIdx]);
+    }
+
+    function fitAll() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const s = Math.min((vw - 60) / WORLD_W, (vh - 120) / WORLD_H);
+      const tx = (vw - WORLD_W * s) / 2;
+      const ty = (vh - WORLD_H * s) / 2 + 16;
+      animateTo(tx, ty, Math.max(0.2, s), 480);
+    }
+
+    function zoomBy(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      cancelAnim();
+      const newScale = Math.min(1.75, Math.max(0.2, cam.scale * factor));
+      const ratio = newScale / cam.scale;
+      cam.x = cx - (cx - cam.x) * ratio;
+      cam.y = cy - (cy - cam.y) * ratio;
+      cam.scale = newScale;
+      applyTransform();
+    }
+
+    function resetZoom() {
+      const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+      zoomBy(1 / cam.scale, cx, cy);
+    }
+
+    // Panning (ignore clicks inside interactive controls or text selection inside nodes unless Space is held)
+    let spaceDown = false;
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+        spaceDown = true;
+        viewport.style.cursor = 'grab';
+      }
+      if (e.key === '0') fitAll();
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') stepTour(1);
+      if (e.key === 'ArrowLeft') stepTour(-1);
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') { spaceDown = false; }
+    });
+
+    viewport.addEventListener('mousedown', e => {
+      const insideNode = e.target.closest('.node');
+      if (insideNode && !spaceDown && e.button !== 1) return;
+      cancelAnim();
+      isPanning = true;
+      viewport.classList.add('dragging');
+      panStart = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isPanning) return;
+      cam.x = panStart.cx + (e.clientX - panStart.x);
+      cam.y = panStart.cy + (e.clientY - panStart.y);
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isPanning = false;
+      viewport.classList.remove('dragging');
+    });
+
+    // Wheel zoom toward cursor
+    viewport.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      zoomBy(factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Double click a node to focus it nicely
+    document.querySelectorAll('.node').forEach(node => {
+      node.addEventListener('dblclick', e => {
+        if (e.target.closest('.widget') || e.target.closest('button')) return;
+        flyToNode(node.id);
       });
     });
 
-    function setBatchView(mode) {
-      document.getElementById('bModeBatch').classList.toggle('active', mode === 'batch');
-      document.getElementById('bModeInside').classList.toggle('active', mode === 'inside');
-      const box = document.getElementById('batchVisual');
-      if (mode === 'batch') {
-        box.innerHTML = `
-          <div style="font-family:monospace; font-size:13.5px; line-height:1.9;">
-            <div><span style="color:var(--cyan)">Học sinh #00:</span> [Mảnh 0] [Mảnh 1] [Mảnh 2] ... [Mảnh 31]  <span style="color:var(--muted)">(đủ 32 mảnh)</span></div>
-            <div><span style="color:var(--cyan)">Học sinh #01:</span> [Mảnh 0] [Mảnh 1] [Mảnh 2] ... [Mảnh 31]  <span style="color:var(--muted)">(đủ 32 mảnh)</span></div>
-            <div style="color:var(--muted)">... (cả 32 bạn làm bài SONG SONG, không nhìn bài nhau!) ...</div>
-            <div><span style="color:var(--cyan)">Học sinh #31:</span> [Mảnh 0] [Mảnh 1] [Mảnh 2] ... [Mảnh 31]  <span style="color:var(--muted)">(đủ 32 mảnh)</span></div>
-          </div>`;
-      } else {
-        box.innerHTML = `
-          <div style="font-family:monospace; font-size:13.5px; line-height:1.9;">
-            <div><span style="color:var(--yellow)">Đang ở Mảnh 0:</span> <span style="color:var(--green)">[Mảnh 0]</span> <span style="color:var(--red)">[CHE] [CHE] [CHE] ...</span> → chỉ thấy <b>1 mảnh</b></div>
-            <div><span style="color:var(--yellow)">Đang ở Mảnh 1:</span> <span style="color:var(--green)">[Mảnh 0] [Mảnh 1]</span> <span style="color:var(--red)">[CHE] [CHE] ...</span> → chỉ thấy <b>2 mảnh</b></div>
-            <div><span style="color:var(--yellow)">Đang ở Mảnh 2:</span> <span style="color:var(--green)">[Mảnh 0] [Mảnh 1] [Mảnh 2]</span> <span style="color:var(--red)">[CHE] ...</span> → chỉ thấy <b>3 mảnh</b></div>
-            <div style="color:var(--muted)">👉 Tất cả diễn ra BÊN TRONG tờ bài của 1 bạn nhờ tấm bìa đen che các câu sau!</div>
-          </div>`;
+    // =========================================================================
+    // 2. SVG CURVED CONNECTORS BETWEEN NODES
+    // =========================================================================
+    const edges = [
+      ['n-origin', 'n-pivot1', '#38bdf8', 'arr-cyan', 'right', 'left'],
+      ['n-pivot1', 'n-conv', '#a78bfa', 'arr-purple', 'right', 'left'],
+      ['n-conv', 'n-arch88', '#a78bfa', 'arr-purple', 'right', 'left'],
+      ['n-conv', 'n-wasm', '#34d399', 'arr-green', 'bottom', 'top'],
+      ['n-arch88', 'n-jepa', '#a78bfa', 'arr-purple', 'bottom', 'top'],
+      ['n-arch88', 'n-stage2', '#fbbf24', 'arr-yellow', 'right', 'left'],
+      ['n-wasm', 'n-stage2', '#34d399', 'arr-green', 'right', 'left'],
+      ['n-pivot1', 'n-handoff', '#fbbf24', 'arr-yellow', 'bottom', 'top'],
+      ['n-handoff', 'n-savings', '#34d399', 'arr-green', 'right', 'left'],
+      ['n-wasm', 'n-savings', '#34d399', 'arr-green', 'bottom', 'top'],
+      ['n-savings', 'n-simulink', '#34d399', 'arr-green', 'right', 'left'],
+      ['n-stage2', 'n-compare', '#fb7185', 'arr-red', 'right', 'left'],
+      ['n-simulink', 'n-critique', '#fb7185', 'arr-red', 'right', 'left'],
+      ['n-compare', 'n-critique', '#fb7185', 'arr-red', 'bottom', 'top'],
+      ['n-critique', 'n-verdict', '#34d399', 'arr-green', 'bottom', 'top'],
+      ['n-savings', 'n-infotheory', '#38bdf8', 'arr-cyan', 'bottom', 'top'],
+      ['n-infotheory', 'n-archdeep', '#a78bfa', 'arr-purple', 'right', 'left'],
+      ['n-archdeep', 'n-frontier2026', '#34d399', 'arr-green', 'right', 'left'],
+      ['n-verdict', 'n-frontier2026', '#34d399', 'arr-green', 'bottom', 'top']
+    ];
+
+    function anchorPoint(el, side) {
+      const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+      if (side === 'right') return [x + w, y + h / 2];
+      if (side === 'left') return [x, y + h / 2];
+      if (side === 'bottom') return [x + w / 2, y + h];
+      return [x + w / 2, y];
+    }
+
+    function drawEdges() {
+      const g = document.getElementById('edgeGroup');
+      g.innerHTML = '';
+      for (const [fromId, toId, color, marker, s1, s2] of edges) {
+        const a = document.getElementById(fromId);
+        const b = document.getElementById(toId);
+        if (!a || !b) continue;
+        const [x1, y1] = anchorPoint(a, s1);
+        const [x2, y2] = anchorPoint(b, s2);
+        const dx = Math.abs(x2 - x1) * 0.45;
+        const dy = Math.abs(y2 - y1) * 0.45;
+        let c1x = x1, c1y = y1, c2x = x2, c2y = y2;
+        if (s1 === 'right') c1x += Math.max(60, dx);
+        if (s1 === 'bottom') c1y += Math.max(60, dy);
+        if (s2 === 'left') c2x -= Math.max(60, dx);
+        if (s2 === 'top') c2y -= Math.max(60, dy);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', '2.6');
+        path.setAttribute('stroke-opacity', '0.62');
+        path.setAttribute('stroke-dasharray', fromId === 'n-handoff' ? '8 6' : 'none');
+        path.setAttribute('marker-end', `url(#${marker})`);
+        g.appendChild(path);
       }
     }
 
-    let padMode = 'left';
-    function setPadMode(m) {
-      padMode = m;
-      document.getElementById('padSymBtn').classList.toggle('active', m === 'sym');
-      document.getElementById('padLeftBtn').classList.toggle('active', m === 'left');
-      renderPadSim();
-    }
-    function renderPadSim() {
-      const t = parseInt(document.getElementById('convSlider').value);
-      document.getElementById('curPosLabel').textContent = `Câu ${t} (x${t})`;
-      const tape = document.getElementById('padTape');
-      const status = document.getElementById('padStatus');
-      const items = padMode === 'left'
-        ? [{lbl:'GIẤY 0', val:'0', pad:true}, {lbl:'GIẤY 0', val:'0', pad:true}, {lbl:'Câu 0', val:'x₀'}, {lbl:'Câu 1', val:'x₁'}, {lbl:'Câu 2', val:'x₂'}, {lbl:'Câu 3', val:'x₃'}, {lbl:'Câu 4', val:'x₄'}]
-        : [{lbl:'GIẤY 0', val:'0', pad:true}, {lbl:'Câu 0', val:'x₀'}, {lbl:'Câu 1', val:'x₁'}, {lbl:'Câu 2', val:'x₂'}, {lbl:'Câu 3', val:'x₃'}, {lbl:'Câu 4', val:'x₄'}, {lbl:'GIẤY 0', val:'0', pad:true}];
+    // =========================================================================
+    // 3. MINIMAP RENDERING & CLICK-TO-JUMP
+    // =========================================================================
+    function drawMinimap() {
+      const w = minimapCanvas.width, h = minimapCanvas.height;
+      mmCtx.clearRect(0, 0, w, h);
+      const sx = w / WORLD_W, sy = h / WORLD_H;
 
-      const curIdx = padMode === 'left' ? t + 2 : t + 1;
-      const winStart = padMode === 'left' ? curIdx - 2 : curIdx - 1;
-      const winEnd = padMode === 'left' ? curIdx : curIdx + 1;
+      document.querySelectorAll('.node').forEach(n => {
+        let col = '#38bdf8';
+        if (n.id === 'n-handoff') col = '#fbbf24';
+        else if (['n-conv', 'n-arch88', 'n-jepa', 'n-archdeep'].includes(n.id)) col = '#a78bfa';
+        else if (['n-wasm', 'n-savings', 'n-simulink', 'n-verdict', 'n-frontier2026'].includes(n.id)) col = '#34d399';
+        else if (['n-compare', 'n-critique'].includes(n.id)) col = '#fb7185';
+        mmCtx.fillStyle = col;
+        mmCtx.globalAlpha = n.classList.contains('active-focus') ? 0.95 : 0.48;
+        mmCtx.fillRect(n.offsetLeft * sx, n.offsetTop * sy, n.offsetWidth * sx, n.offsetHeight * sy);
+      });
 
-      tape.innerHTML = items.map((it, idx) => {
-        let cls = 'slot';
-        if (it.pad) cls += ' pad';
-        if (idx === curIdx) cls += ' cur';
-        if (idx >= winStart && idx <= winEnd) cls += (idx > curIdx && !it.pad) ? ' leak' : ' win';
-        return `<div class="${cls}"><small>${it.lbl}</small><b>${it.val}</b></div>`;
-      }).join('');
-
-      if (padMode === 'left') {
-        status.className = 'status-banner ok';
-        status.innerHTML = `✅ <b>KHÔNG ĂN GIAN:</b> Để làm Câu ${t} (<code>x${t}</code>), khung 3 lỗ chỉ đọc tối đa tới <code>x${t}</code> (bên trái thiếu thì đọc tờ giấy trắng số <code>0</code>). Không bao giờ soi sang Câu ${t+1}!`;
-      } else {
-        const hasLeak = t < 4;
-        status.className = hasLeak ? 'status-banner bad' : 'status-banner ok';
-        status.innerHTML = hasLeak
-          ? `❌ <b>BỊ LỘ ĐÁP ÁN!</b> Đang làm Câu ${t} (<code>x${t}</code>) mà lỗ bên phải đã soi trúng Câu ${t+1} (ô đỏ)! Lúc học máy sẽ ăn gian nhìn đáp án, ra đời thật sẽ hỏng.`
-          : `⚠️ Ở Câu 4 cuối cùng ô phải là tờ giấy trắng, nhưng từ Câu 0 đến Câu 3 đều đã bị lộ đáp án hết rồi!`;
-      }
+      mmCtx.globalAlpha = 1;
+      const vx = (-cam.x / cam.scale) * sx;
+      const vy = (-cam.y / cam.scale) * sy;
+      const vw = (window.innerWidth / cam.scale) * sx;
+      const vh = (window.innerHeight / cam.scale) * sy;
+      mmCtx.strokeStyle = '#ffffff';
+      mmCtx.lineWidth = 2;
+      mmCtx.strokeRect(vx, vy, vw, vh);
     }
 
-    let qkvStepNum = 0;
-    let qkvLogits = [0.1, 0.0, 0.2];
-    function softmax3(arr) {
-      const m = Math.max(...arr);
-      const exps = arr.map(v => Math.exp(v - m));
-      const s = exps.reduce((a, b) => a + b, 0);
-      return exps.map(e => e / s);
-    }
-    function renderQKV() {
-      const probs = softmax3(qkvLogits);
-      const loss = -Math.log(Math.max(probs[1], 1e-6)) * 0.65;
-      document.getElementById('qkvStep').textContent = qkvStepNum;
-      document.getElementById('qkvLoss').textContent = loss.toFixed(3);
-      const rows = [
-        { name: 'Tờ #0: Mở đầu (0xF0)', pct: probs[0] * 100, masked: false },
-        { name: 'Tờ #1: Đi tới góc 80° ⭐', pct: probs[1] * 100, masked: false },
-        { name: 'Tờ #2: Đang đứng đây', pct: probs[2] * 100, masked: false },
-        { name: 'Tờ #3: Tương lai (Chưa tới)', pct: 0, masked: true },
-      ];
-      document.getElementById('qkvBars').innerHTML = rows.map(r => `
-        <div class="bar-row">
-          <div>${r.name}</div>
-          <div class="bar-track"><div class="bar-fill ${r.masked ? 'masked' : ''}" style="width:${r.pct.toFixed(1)}%"></div></div>
-          <div style="font-family:monospace; text-align:right; color:${r.masked ? 'var(--red)' : 'var(--green)'}">
-            ${r.masked ? 'CHE (0%)' : r.pct.toFixed(1) + '%'}
-          </div>
-        </div>`).join('');
-
-      const msg = document.getElementById('qkvMsg');
-      if (qkvStepNum === 0) {
-        msg.textContent = 'Lúc mới sinh: máy dán nhãn bừa bãi → mở đều cả 3 tờ cũ (~33% mỗi tờ), chẳng biết góc 80° nằm ở tờ nào.';
-      } else if (probs[1] < 0.85) {
-        msg.textContent = `Lần vặn #${qkvStepNum}: Máy thấy mở Tờ #1 (Góc 80°) làm Điểm Phạt giảm → tự vặn núm W_Q, W_K tăng chú ý vào Tờ #1 lên ${(probs[1]*100).toFixed(1)}%!`;
-      } else {
-        msg.textContent = `✅ Thành thạo (${(probs[1]*100).toFixed(1)}%)! Máy đã tự học cách nhìn thẳng vào Tờ #1 để nhớ góc 80° mà không cần ai dạy luật nào!`;
-      }
-    }
-    function trainQKVStep() { qkvStepNum++; qkvLogits[1] += 0.75; qkvLogits[0] -= 0.25; qkvLogits[2] -= 0.25; renderQKV(); }
-    function resetQKV() { qkvStepNum = 0; qkvLogits = [0.1, 0.0, 0.2]; renderQKV(); }
-
-    let gtT1 = 67, gtT2 = 80, flippedBitIdx = null;
-    function fk(t1d, t2d) {
-      const r1 = t1d * Math.PI / 180, r2 = t2d * Math.PI / 180;
-      const x1 = Math.cos(r1), y1 = Math.sin(r1);
-      return { x1, y1, x2: x1 + Math.cos(r1 + r2), y2: y1 + Math.sin(r1 + r2) };
-    }
-    function drawArm() {
-      const canvas = document.getElementById('armCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const cx = canvas.width / 2, cy = canvas.height - 42, scale = 96;
-      const toC = (x, y) => [cx + x * scale, cy - y * scale];
-
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.18)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(cx, cy, 2 * scale, Math.PI, 0); ctx.stroke();
-      ctx.fillStyle = '#9aa9d1'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-
-      const g = fk(gtT1, gtT2);
-      const [gx1, gy1] = toC(g.x1, g.y1), [gx2, gy2] = toC(g.x2, g.y2);
-      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(gx1, gy1); ctx.lineTo(gx2, gy2); ctx.stroke();
-      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(gx2, gy2, 6, 0, Math.PI * 2); ctx.fill();
-
-      const predT1 = flippedBitIdx === null ? gtT1 : (gtT1 ^ (1 << (7 - flippedBitIdx)));
-      if (predT1 !== gtT1) {
-        const p = fk(predT1, gtT2);
-        const [px1, py1] = toC(p.x1, p.y1), [px2, py2] = toC(p.x2, p.y2);
-        ctx.strokeStyle = 'rgba(251, 113, 133, 0.9)'; ctx.lineWidth = 4; ctx.setLineDash([6, 4]);
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(px2, py2, 6, 0, Math.PI * 2); ctx.fill();
-      }
-
-      const u = Math.max(0, Math.min(255, Math.round((g.x2 + 2) / 4 * 255)));
-      const v = Math.max(0, Math.min(255, Math.round((g.y2 + 2) / 4 * 255)));
-      document.getElementById('armCam').textContent = `(${u}, ${v})`;
-      document.getElementById('armGT').textContent = `θ₁ = ${gtT1}°, θ₂ = ${gtT2}°`;
-      document.getElementById('armPred').textContent = `θ₁ = ${predT1}°, θ₂ = ${gtT2}° (Lệch ${Math.abs(predT1 - gtT1)}°)`;
-
-      const bitsBox = document.getElementById('theta1Bits');
-      bitsBox.innerHTML = '';
-      for (let i = 0; i < 8; i++) {
-        const bitVal = (predT1 >> (7 - i)) & 1;
-        const div = document.createElement('div');
-        div.className = `bpill b${bitVal}` + (flippedBitIdx === i ? ' flipped' : '');
-        div.title = `Công tắc #${i} (đáng giá ${1 << (7 - i)}°)`;
-        div.textContent = bitVal;
-        div.onclick = () => { flippedBitIdx = (flippedBitIdx === i ? null : i); drawArm(); };
-        bitsBox.appendChild(div);
-      }
-
-      const origCrc = 0xF1 ^ gtT1 ^ gtT2, newCrc = 0xF1 ^ predT1 ^ gtT2;
-      const diag = document.getElementById('armDiag');
-      if (predT1 === gtT1) {
-        diag.className = 'status-banner ok';
-        diag.innerHTML = `✅ <b>Đúng chuẩn!</b> Mã két sắt XOR = <code>0x${origCrc.toString(16).toUpperCase().padStart(2,'0')}</code>. Hãy bấm thử <b>"Lật công tắc bên TRÁI"</b> vs <b>"bên PHẢI"</b> xem sự khác biệt!`;
-      } else {
-        const diff = Math.abs(predT1 - gtT1);
-        const severe = diff >= 16;
-        diag.className = severe ? 'status-banner bad' : 'status-banner ok';
-        diag.innerHTML = `${severe ? '💥 <b>VUNG TAY NGUY HIỂM!</b>' : '👌 <b>NHÍCH NHẸ VÔ HẠI:</b>'} Lật công tắc #${flippedBitIdx} làm góc lệch <b>${diff}°</b>! Và dù chỉ lệch 1° hay 128°, mã két sắt XOR đều nhảy từ <code>0x${origCrc.toString(16).toUpperCase().padStart(2,'0')}</code> → <code>0x${newCrc.toString(16).toUpperCase().padStart(2,'0')}</code>!`;
-      }
-    }
-    function flipBitDemo(idx) { flippedBitIdx = idx; drawArm(); }
-    function resetBitDemo() { flippedBitIdx = null; drawArm(); }
-
-    document.getElementById('armCanvas').addEventListener('click', (e) => {
-      const rect = e.target.getBoundingClientRect();
-      const px = (e.clientX - rect.left) * (e.target.width / rect.width);
-      const py = (e.clientY - rect.top) * (e.target.height / rect.height);
-      const cx = e.target.width / 2, cy = e.target.height - 42, scale = 96;
-      const x = (px - cx) / scale, y = (cy - py) / scale;
-      const r2 = x * x + y * y;
-      if (r2 < 0.25 || r2 > 3.85 || y < 0) return;
-      const cosT2 = Math.max(-1, Math.min(1, (r2 - 2) / 2));
-      const t2 = Math.acos(cosT2);
-      const t1 = Math.atan2(y, x) - Math.atan2(Math.sin(t2), 1 + Math.cos(t2));
-      const d1 = Math.round(t1 * 180 / Math.PI), d2 = Math.round(t2 * 180 / Math.PI);
-      if (d1 >= 10 && d1 <= 160 && d2 >= 20 && d2 <= 140) { gtT1 = d1; gtT2 = d2; flippedBitIdx = null; drawArm(); }
+    minimapWrap.addEventListener('mousedown', e => {
+      e.stopPropagation();
+      const rect = minimapWrap.getBoundingClientRect();
+      const rx = (e.clientX - rect.left) / rect.width;
+      const ry = (e.clientY - rect.top) / rect.height;
+      const wx = rx * WORLD_W;
+      const wy = ry * WORLD_H;
+      const tx = window.innerWidth / 2 - wx * cam.scale;
+      const ty = window.innerHeight / 2 - wy * cam.scale;
+      animateTo(tx, ty, cam.scale, 260);
     });
 
-    const DATA_TIERS = [
-      { label: '50 KB – 200 KB (Nhỏ)', params: '300K – 900K núm', d: 128, layers: 4, patch: '8 bit (1 mảnh)', risk: 'Dễ học vẹt nếu train quá 1,500 bước.' },
-      { label: '500 KB – 2 MB (Vừa)', params: '1M – 3M núm', d: 192, layers: 6, patch: '8 bit (1 mảnh)', risk: 'Rất hợp Colab T4 (chỉ mất 2–5 phút).' },
-      { label: '5 MB – 20 MB (Đẹp nhất)', params: '5M – 15M núm', d: 256, layers: 8, patch: '16 bit (2 byte)', risk: 'Mức đẹp nhất cho dự án cá nhân trên Colab!' },
-      { label: '50 MB – 200 MB (Lớn)', params: '25M – 50M núm', d: 512, layers: 10, patch: '16–32 bit', risk: 'Nên dùng Colab L4 / A100.' },
-      { label: '500 MB+ (Cực lớn)', params: '80M – 150M núm', d: 768, layers: 12, patch: '32 bit (4 byte)', risk: 'Cần A100 và lọc bỏ mọi file nén trước khi train.' },
+    // =========================================================================
+    // 4. INTERACTIVE MICRO-WIDGETS INSIDE NODES
+    // =========================================================================
+    function showArchTab(tab, btn) {
+      btn.parentElement.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const out = document.getElementById('archTabOut');
+      if (tab === 'conv') {
+        out.innerHTML = '<strong>Conv1D Patch (K=16 bit = 2 byte):</strong> 0 bảng từ điển. Đọc được MỌI file (UTF-8, C, ảnh RGB, <code>.wasm</code>, gói tin robot) mà không bao giờ gặp lỗi Unknown Token. Cửa sổ 512 patch = 1.024 byte.';
+      } else if (tab === 'bpe') {
+        out.innerHTML = '<strong>LLM Thường (BPE Tokenizer):</strong> Tốn ~76M tham số chỉ cho bảng từ điển chữ. Khi gặp byte nhị phân <code>.wasm</code> hay hex, BPE xé vụn thành chuỗi vô nghĩa và cực kỳ tốn token.';
+      } else {
+        out.innerHTML = '<strong>Double Right-Shift (Luật nhân quả chặt):</strong> Global Transformer chỉ nhìn thấy patch quá khứ; Local Decoder chỉ nhìn thấy các bit đứng trước trong patch hiện tại. Kiểm tra tự động: sai lệch rò rỉ tương lai = <code>0.0e+00</code>.';
+      }
+    }
+
+    function updateCalc() {
+      const n = parseInt(document.getElementById('fnSlider').value, 10);
+      document.getElementById('fnCountLbl').textContent = `${n} hàm`;
+      // Real ratios from our repo:
+      // Full source avg ~600 B/fn (~150 tok/fn) read + ~120 tok/fn generated + overhead
+      // Traditional: reads whole repo context + generates all bodies -> ~ (n*150 * 4 turns + n*120)
+      const tradTok = Math.round(n * 150 * 4 + n * 120);
+      // BlockIDE + BitLLM: Agent 1 reads index.yaml (~18% of repo) + emits ~85 tok spec/fn; Agent 2 runs local ($0)
+      const blockTok = Math.round(n * 150 * 0.18 * 4 + n * 85);
+      const pct = Math.round((1 - blockTok / tradTok) * 100);
+
+      document.getElementById('tradTokLbl').textContent = `~${tradTok.toLocaleString()} tok`;
+      document.getElementById('blockTokLbl').textContent = `~${blockTok.toLocaleString()} tok`;
+      document.getElementById('savePctLbl').textContent = `~${pct}%`;
+      document.getElementById('blockBar').style.width = `${Math.max(8, 100 - pct)}%`;
+    }
+
+    const loopSteps = [
+      `<strong>Bước 1 — Agent 1 viết Hợp đồng Block (dữ liệu thật từ Stage 0):</strong>
+<pre>// @desc Returns the normalized second within a day for any signed whole-second count.
+// @in seconds: long long - Signed seconds from epoch
+// @out day_second: int - Second within day
+// @example seconds_in_day(90061) =&gt; 3661
+// @example seconds_in_day(-1) =&gt; 86399
+int seconds_in_day(long long seconds) {</pre>
+<span class="muted">Chỉ cần 300 byte spec — không cần đọc cả repo, không thể hiểu nhầm kiểu dữ liệu.</span>`,
+
+      `<strong>Bước 2 — So sánh đầu ra thật: Code C (292 B) vs .wasm (94 B):</strong>
+<pre>/* C Body: 292 bytes (nhiều biến thừa hour, minute) */
+const long long day = 86400;
+long long rem = seconds % day;
+if (rem &lt; 0) rem += day; ...
+
+/* .wasm Binary: CHỈ 94 BYTES (47 patch BitLLM — giảm 67.8%!) */
+0061736d 01000000 01060160 017e017f 03020100 ... (chạy thẳng Node 22 → PASS 2/2)</pre>`,
+
+      `<strong>Bước 3 — Bằng chứng Bit Gym (Stage 1): Tự ghép opcode chưa từng học!</strong>
+<pre>Đề chưa từng thấy trong tập train: comp_and_rotl(a, b) = rotl(a &amp; b, 5)
+BitLLM 88M tự xuất đúng 79 byte .wasm khớp từng bit với trình biên dịch zig cc:
+  local.get 0 | local.get 1 | i32.and | i32.const 5 | i32.rotl | end
+Kết quả chấm Node 22 (gồm cả test ẩn): PASS 100%!</pre>`,
+
+      `<strong>Bước 4 — Vòng phản hồi chống Hallucination (Self-Correction Loop):</strong>
+<pre>Agent 1 tạo Block Spec ──▶ Agent 2 (BitLLM) sinh .wasm ──▶ Node 22 chạy @example
+       ▲                                                          │
+       └────────── Nếu FAIL: Agent 1 CHẺ NHỎ thành 2 block ───────┘</pre>
+<span class="muted">Thay vì để AI bịa tiếp 300 dòng code hỏng, hệ thống ép bài toán về kích thước đủ nhỏ để 100% PASS kiểm chứng.</span>`
     ];
-    function updateAdvisor() {
-      const tier = DATA_TIERS[parseInt(document.getElementById('advData').value) - 1];
-      const goal = document.getElementById('advGoal').value;
-      document.getElementById('advDataLabel').textContent = tier.label;
-      document.getElementById('advCards').innerHTML = `
-        <div class="rec-card"><span>Số Núm Vặn (Params)</span><strong>${tier.params}</strong></div>
-        <div class="rec-card"><span>Số dòng hồ sơ / Số tầng</span><strong>${tier.d} / ${tier.layers}</strong></div>
-        <div class="rec-card"><span>Độ rộng 1 mảnh</span><strong>${tier.patch}</strong></div>`;
-      const goalTips = {
-        robotics: '🤖 <b>Lời khuyên Robot AI:</b> Dùng trình mô phỏng (MuJoCo / PyBullet) tạo hàng chục nghìn bài tập <code>(Camera → Lệnh Robot)</code>, giữ phạt nặng bit bên trái, và để code Python tự tính mã kiểm tra Checksum!',
-        code: '💻 <b>Lời khuyên Code/Text:</b> Bước 1 cho "con vẹt" đọc sách/code sạch (TinyStories / The Stack). Bước 2 dạy "thi vấn đáp" trên cặp <code>[Đề bài] → [Đáp án]</code>.',
-        binary: '💾 <b>Lời khuyên Nhiều loại file:</b> Bỏ hết file nén/ảnh/video (bát súp lộn xộn), và dán nhãn đầu/cuối mỗi loại file để AI không lẫn lộn!'
-      };
-      document.getElementById('advNote').innerHTML = `${goalTips[goal]}<br/><span style="color:var(--yellow)">⚡ Lưu ý quy mô:</span> ${tier.risk}`;
-    }
 
-    setBatchView('batch');
-    renderPadSim();
-    renderQKV();
-    drawArm();
-    updateAdvisor();
-
-    /* ===== WIDGET 6: BITLLM VS DIFFUSION IMAGE DEMO ===== */
-    const ROBOT_SPRITE = [
-      "................",
-      ".......YY.......",
-      ".......YY.......",
-      "....BBBBBBBB....",
-      "...BCCCCCCCCB...",
-      "...BC..CC..CB...",
-      "...BCWWCCWWCB...",
-      "...BC..CC..CB...",
-      "...BCCCCCCCCB...",
-      "...BC.PPPP.CB...",
-      "....BBBBBBBB....",
-      ".....BB..BB.....",
-      "...BBBBBBBBBB...",
-      "...B..BBBB..B...",
-      "......B..B......",
-      ".....BB..BB.....",
-    ];
-    const PALETTE = {
-      '.': [11, 18, 38],
-      'B': [59, 130, 246],
-      'C': [30, 58, 138],
-      'W': [56, 189, 248],
-      'Y': [251, 191, 36],
-      'P': [52, 211, 153],
-    };
-    const NOISE_GRID = Array.from({ length: 256 }, () => [
-      Math.floor(Math.random() * 255),
-      Math.floor(Math.random() * 255),
-      Math.floor(Math.random() * 255),
-    ]);
-
-    let diffStep = 0;
-    let diffTimer = null;
-
-    function renderDiffDemo() {
-      const bitCtx = document.getElementById('bitImgCanvas').getContext('2d');
-      const difCtx = document.getElementById('diffImgCanvas').getContext('2d');
-      const cell = 14;
-      const pixelsRevealed = diffStep * 16; // 16 rows total (1 row per step)
-      const alpha = diffStep / 16;          // 0 = pure noise, 1 = clean image
-
-      bitCtx.clearRect(0, 0, 224, 224);
-      difCtx.clearRect(0, 0, 224, 224);
-
-      for (let r = 0; r < 16; r++) {
-        for (let c = 0; c < 16; c++) {
-          const idx = r * 16 + c;
-          const rgb = PALETTE[ROBOT_SPRITE[r][c]];
-
-          // Left: BitLLM (only revealed up to pixelsRevealed)
-          if (idx < pixelsRevealed) {
-            bitCtx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-            bitCtx.fillRect(c * cell, r * cell, cell, cell);
-          } else {
-            bitCtx.fillStyle = '#070b16';
-            bitCtx.fillRect(c * cell, r * cell, cell, cell);
-            bitCtx.strokeStyle = 'rgba(37,53,99,0.4)';
-            bitCtx.strokeRect(c * cell, r * cell, cell, cell);
-          }
-
-          // Right: Diffusion (blend noise -> target across whole image)
-          const n = NOISE_GRID[idx];
-          const mix = (a, b) => Math.round(a * (1 - alpha) + b * alpha);
-          difCtx.fillStyle = `rgb(${mix(n[0], rgb[0])},${mix(n[1], rgb[1])},${mix(n[2], rgb[2])})`;
-          difCtx.fillRect(c * cell, r * cell, cell, cell);
-        }
+    function showLoopStep(i, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
       }
-
-      // Highlight current scan line on BitLLM
-      if (diffStep > 0 && diffStep < 16) {
-        bitCtx.strokeStyle = '#fbbf24';
-        bitCtx.lineWidth = 2;
-        bitCtx.strokeRect(0, (diffStep - 1) * cell, 224, cell);
-      }
-
-      document.getElementById('bitImgStat').textContent = `Đã in: ${pixelsRevealed} / 256 ô (Dòng ${diffStep}/16)`;
-      document.getElementById('diffImgStat').textContent = `Vòng tẩy nhiễu: ${diffStep} / 16 (Nhiễu còn ${Math.round((1 - alpha) * 100)}%)`;
-
-      const exp = document.getElementById('diffExplain');
-      if (diffStep === 0) {
-        exp.textContent = '👉 Bấm "▶ Chạy so sánh song song" để thấy sự khác biệt giữa cách in từng dòng của BitLLM và cách tẩy nhiễu toàn ảnh của Diffusion!';
-      } else if (diffStep < 16) {
-        exp.textContent = `Bước ${diffStep}/16: Bên trái (BitLLM) đã vẽ sắc nét ${diffStep} dòng trên nhưng phần dưới vẫn tối đen (chưa biết vẽ gì). Bên phải (Diffusion) đã thấy dáng cả chú Robot đang rõ nét dần đều khắp bức ảnh!`;
-      } else {
-        exp.textContent = '✅ Hoàn thành! Cả hai đều vẽ ra đúng chú Robot 16×16 — nhưng BitLLM phải đi từng bước từ trên xuống, còn Diffusion điêu khắc toàn bộ bức ảnh cùng một lúc!';
-      }
+      document.getElementById('loopStepOut').innerHTML = loopSteps[i];
     }
 
-    function stepDiffDemo() {
-      if (diffStep >= 16) diffStep = 0;
-      else diffStep++;
-      renderDiffDemo();
+    function openLightbox(src, caption) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxCap').textContent = caption;
+      document.getElementById('lightbox').classList.add('open');
     }
-    function resetDiffDemo() {
-      if (diffTimer) { clearInterval(diffTimer); diffTimer = null; }
-      diffStep = 0;
-      renderDiffDemo();
-    }
-    function playDiffDemo() {
-      resetDiffDemo();
-      diffTimer = setInterval(() => {
-        diffStep++;
-        renderDiffDemo();
-        if (diffStep >= 16) { clearInterval(diffTimer); diffTimer = null; }
-      }, 260);
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
     }
 
-    // ===== Chương 10: KV-Cache work counter =====
-    function renderKV() {
-      const C = parseInt(document.getElementById('kvCtx').value);
-      document.getElementById('kvCtxLabel').textContent = `${C} chữ cái (${C / 2} mảnh)`;
-      const P = C / 2;
-      const oldWork = 8 * P;      // 8 lần chạy cho 8 công tắc, mỗi lần P tờ hồ sơ
-      const newWork = 0.5;        // 1 tờ mới cho mỗi mảnh = mỗi 2 chữ cái
-      const rows = [
-        { name: 'Bản cũ: chạy lại cả quá khứ cho từng công tắc', val: oldWork, color: 'var(--red)' },
-        { name: 'Có sổ tay KV-Cache: 1 tờ mới / 2 chữ cái', val: newWork, color: 'var(--green)' },
-      ];
-      const maxLog = Math.log10(8 * 256 + 1);
-      document.getElementById('kvBars').innerHTML = rows.map(r => `
-        <div class="bar-row">
-          <div>${r.name}</div>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, Math.log10(r.val + 1) / maxLog * 100)}%; background:${r.color}"></div></div>
-          <div style="font-family:monospace; text-align:right; color:${r.color};">${r.val} tờ</div>
-        </div>`).join('');
-      const real = C <= 128 ? '~14–21×' : '~28–33×';
-      document.getElementById('kvMsg').innerHTML =
-        `📉 Máy 2 làm ít việc hơn <b>${(oldWork / newWork).toLocaleString('vi-VN')} lần</b> (thanh vẽ theo thang log). ` +
-        `Nhưng tốc độ đo thật chỉ nhanh hơn <b>${real}</b> — vì mỗi lần chạy vẫn phải đọc cả kho 100 MB núm vặn (xem ví dụ thủ thư bên dưới).`;
+    function updateInfoCalc() {
+      const pPct = parseInt(document.getElementById('pSlider').value, 10);
+      const p = pPct / 100;
+      const loss = -Math.log(p);
+      const bpb = (loss / Math.LN2) * 8;
+      const comp = (bpb / 8) * 100;
+      document.getElementById('pValLbl').textContent = `${pPct}%`;
+      document.getElementById('lossValLbl').textContent = loss.toFixed(3);
+      document.getElementById('bpbValLbl').textContent = bpb.toFixed(2);
+      document.getElementById('compValLbl').textContent = `${comp.toFixed(1)}%`;
     }
 
-    // ===== Chương 10: Byte Head mini tree (3 công tắc = 8 lá) =====
-    const treeLeaves = [0.14, 0.14, 0.14, 0.13, 0.40, 0.02, 0.02, 0.01];
-    let treeMode = 'byte';
-    function setTreeMode(m) {
-      treeMode = m;
-      document.getElementById('treeGreedyBtn').classList.toggle('active', m === 'greedy');
-      document.getElementById('treeByteBtn').classList.toggle('active', m === 'byte');
-      renderTree();
-    }
-    function renderTree() {
-      const levels = [];
-      for (let d = 0; d <= 3; d++) {
-        const n = 1 << d, span = 8 / n;
-        levels.push(Array.from({ length: n }, (_, i) => treeLeaves.slice(i * span, (i + 1) * span).reduce((a, b) => a + b, 0)));
-      }
-      let path = [0];
-      if (treeMode === 'greedy') {
-        for (let d = 1; d <= 3; d++) {
-          const p = path[d - 1], l = levels[d][2 * p], r = levels[d][2 * p + 1];
-          path.push(l >= r ? 2 * p : 2 * p + 1);
-        }
-      } else {
-        const best = treeLeaves.indexOf(Math.max(...treeLeaves));
-        path = [0, best >> 2, best >> 1, best];
-      }
-      const label = (d, i) => d === 0 ? 'gốc' : i.toString(2).padStart(d, '0');
-      document.getElementById('treeBox').innerHTML = levels.map((row, d) => `
-        <div class="tree-row">${row.map((v, i) => {
-          const on = path[d] === i;
-          const cls = 'tnode' + (on ? (d === 3 && treeMode === 'byte' ? ' best' : ' on') : '');
-          return `<div class="${cls}">${label(d, i)}<br/><b>${Math.round(v * 100)}%</b></div>`;
-        }).join('')}</div>`).join('');
-      const leaf = path[3], code = leaf.toString(2).padStart(3, '0');
-      const msg = document.getElementById('treeMsg');
-      if (treeMode === 'greedy') {
-        msg.className = 'status-banner bad';
-        msg.innerHTML = `🚶 Đi từng bước: ngã rẽ đầu chọn <code>0</code> (55% &gt; 45%), rồi cứ thế đi tiếp... và dừng ở lá <code>${code}</code> chỉ có <b>${Math.round(treeLeaves[leaf] * 100)}%</b>. Bị lạc vào nhánh "đông người nhưng toàn lá nhỏ"!`;
-      } else {
-        msg.className = 'status-banner ok';
-        msg.innerHTML = `🌳 Byte Head tính xác suất của <b>tất cả lá</b> (nhân các ngã rẽ trên đường đi) rồi chọn lá to nhất: <code>${code}</code> với <b>${Math.round(treeLeaves[leaf] * 100)}%</b>. Chữ cái thật có 8 tầng = 256 lá, cách làm y hệt.`;
-      }
-    }
-
-    renderKV();
-    renderTree();
-    renderDiffDemo();
+    // =========================================================================
+    // 5. INIT
+    // =========================================================================
+    window.addEventListener('resize', () => { drawEdges(); drawMinimap(); });
+    window.addEventListener('load', () => {
+      updateCalc();
+      updateInfoCalc();
+      showLoopStep(0, null);
+      drawEdges();
+      fitAll();
+    });
   </script>
 </body>
 </html>
