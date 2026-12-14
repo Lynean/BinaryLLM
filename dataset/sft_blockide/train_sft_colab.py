@@ -279,7 +279,11 @@ def train_sft(model, train, val, args):
                 torch.save(model.state_dict(), best_path)
             print(f"step {step + 1:5d}/{total_steps} | train body {step_loss:.4f} | val body {vloss:.4f} "
                   f"({vloss / math.log(2) * 8:.3f} bits/byte) | lr {sched.get_last_lr()[0]:.2e} | {time.time() - t0:.0f}s{tag}")
-    print(f"[train] best val body loss {best_val:.4f} -> {best_path}")
+    if getattr(args, "save_last", False):
+        torch.save(model.state_dict(), best_path)
+        print(f"[train] saved final step {total_steps} weights -> {best_path}")
+    else:
+        print(f"[train] best val body loss {best_val:.4f} -> {best_path}")
     return best_path
 
 
@@ -626,6 +630,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--block-bytes", type=int, default=BLOCK_BYTES,
                     help="Padded record window in bytes (even, <= 1024 = max_patches * 2); 768 keeps 94%% of generated tasks")
+    ap.add_argument("--save-last", action="store_true",
+                    help="Save final step weights instead of best val-loss checkpoint (useful for Self-Play / RFT)")
     args = ap.parse_args()
     if args.block_bytes % 2 or not 64 <= args.block_bytes <= 1024:
         raise SystemExit("--block-bytes must be even and within 64..1024")

@@ -830,8 +830,10 @@
         <div class="callout good">
           <strong>Kết quả ĐO THẬT trên cùng 296 đề thi (Node 22):</strong><br/>
           • <strong>2A (C → zig cc):</strong> Pass@1 = <strong>36.5%</strong> | Pass@5 = <strong>57.1%</strong> (<code>169/296</code>) | Compile = <strong>90.9%</strong> <em>(r4.pt đã học sẵn C)</em>.<br/>
-          • <strong>2B (Raw .wasm):</strong> Pass@1 = <strong>4.7%</strong> | Pass@5 = <strong>7.4%</strong> (<code>22/296</code>) | Valid = <strong>3.5%</strong> <em>(624+ lỗi đoán trước độ dài section)</em>.<br/>
-          • <strong>2C (Body-Only Opcodes + cắt <code>0x0b</code>, học Wasm từ 0 trong 2.000 bước):</strong> Valid nhảy <strong>10.5× → 36.9%</strong> | Pass@1 = <strong>21.0%</strong> | Pass@5 = <strong>28.2%</strong> (<code>82/291</code>) — tăng gần <strong>4 lần</strong> và đuổi kịp nửa điểm C chỉ sau 2.000 bước!
+          • <strong>2B (Raw .wasm):</strong> Pass@1 = <strong>4.7%</strong> | Pass@5 = <strong>7.4%</strong> (<code>22/296</code>) | Valid = <strong>3.5%</strong> <em>(624+ lỗi đoán trước độ dài)</em>.<br/>
+          • <strong>2C (Body-Only Opcodes + cắt <code>0x0b</code>):</strong> Valid = <strong>36.9%</strong> | Pass@1 = <strong>21.0%</strong> | Pass@5 = <strong>28.2%</strong> (<code>82/291</code>).<br/>
+          • <strong>Stage 3 Self-Play Vòng 1 (Oracle 12 test ẩn):</strong> Valid = <strong>41.1%</strong> | Pass@1 = <strong>24.4%</strong> | Pass@5 = <strong>34.0%</strong> (<code>99/291</code>).<br/>
+          • <strong>🏆 Stage 3 Self-Play Vòng 2 (<code>--save-last</code>, 316 bài ngắn hơn <code>zig cc -Os</code>):</strong> Valid = <strong>50.9%</strong> (<code>740/1455</code>) | Pass@1 = <strong>30.9%</strong> (<code>90/291</code> — <strong>chỉ kém C đúng 5.6%!</strong>) | Pass@5 = <strong>37.1%</strong> (<code>108/291</code>, <strong>gấp 5.0× Stage 2B!</strong>)
         </div>
       </div>
 

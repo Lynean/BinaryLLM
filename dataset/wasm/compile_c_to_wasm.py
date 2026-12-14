@@ -130,37 +130,32 @@ def verify_wasm_batch(tasks, chunk_size=200):
         td_path = Path(td)
 
         def run_chunk(chunk_id, chunk):
+            if not chunk:
+                return {}
             in_p = td_path / f"in_{chunk_id}.json"
             out_p = td_path / f"out_{chunk_id}.json"
             in_p.write_text(json.dumps(chunk), encoding="utf-8")
             cmd = ["node", "--max-old-space-size=128", str(RUNNER_JS), str(in_p), str(out_p)]
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5 if len(chunk) > 1 else 0.7)
                 if proc.returncode == 0 and out_p.exists():
                     return json.loads(out_p.read_text(encoding="utf-8"))
             except subprocess.TimeoutExpired:
                 pass
-            # Fallback: isolate hung/crashing task one by one with 2s timeout
-            partial = {}
-            for t in chunk:
-                s_in = td_path / f"one_{t['id']}.json"
-                s_out = td_path / f"one_out_{t['id']}.json"
-                s_in.write_text(json.dumps([t]), encoding="utf-8")
-                try:
-                    p2 = subprocess.run(["node", "--max-old-space-size=128", str(RUNNER_JS), str(s_in), str(s_out)],
-                                        capture_output=True, text=True, timeout=2)
-                    if p2.returncode == 0 and s_out.exists():
-                        partial.update(json.loads(s_out.read_text(encoding="utf-8")))
-                        continue
-                except subprocess.TimeoutExpired:
-                    pass
-                partial[str(t["id"])] = {"ok": False, "passed": 0, "total": len(t["examples"]), "error": "timeout_or_crash"}
-            return partial
+            if len(chunk) == 1:
+                t = chunk[0]
+                return {str(t["id"]): {"ok": False, "passed": 0, "total": len(t["examples"]), "error": "timeout_or_crash"}}
+            mid = len(chunk) // 2
+            res = run_chunk(f"{chunk_id}_L", chunk[:mid])
+            res.update(run_chunk(f"{chunk_id}_R", chunk[mid:]))
+            return res
 
         chunks = [(ci, tasks[i : i + chunk_size]) for ci, i in enumerate(range(0, len(tasks), chunk_size))]
-        with ThreadPoolExecutor(max_workers=min(8, max(1, len(chunks)))) as pool:
-            for res in pool.map(lambda c: run_chunk(*c), chunks):
+        with ThreadPoolExecutor(max_workers=min(12, max(1, len(chunks)))) as pool:
+            for idx_done, res in enumerate(pool.map(lambda c: run_chunk(*c), chunks), 1):
                 results.update(res)
+                if idx_done % 25 == 0 or idx_done == len(chunks):
+                    print(f"  [verify] {idx_done}/{len(chunks)} chunks", flush=True)
     return results
 
 

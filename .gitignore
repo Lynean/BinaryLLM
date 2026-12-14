@@ -33,6 +33,7 @@ dataset/wasm/out/
 dataset/wasm/bit_gym/
 dataset/wasm/stage2_ab/
 dataset/wasm/stage3_selfplay/
+dataset/wasm/stage3_selfplay_r2/
 *.gens.jsonl
 *.bin
 *.npy
