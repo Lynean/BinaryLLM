@@ -827,13 +827,22 @@
           <li><strong>Nhánh A (<code>arm_a_c</code>):</strong> Đọc đề → viết code C → dịch bằng <code>zig cc</code> → chấm điểm.</li>
           <li><strong>Nhánh B (<code>arm_b_wasm</code>):</strong> Đọc đề → xuất thẳng byte <code>.wasm</code> (+ 1.472 bài Bit Gym) → chạy thẳng Node 22 chấm điểm.</li>
         </ul>
-        <div class="callout good">
-          <strong>Kết quả ĐO THẬT trên cùng 296 đề thi (Node 22):</strong><br/>
-          • <strong>2A (C → zig cc):</strong> Pass@1 = <strong>36.5%</strong> | Pass@5 = <strong>57.1%</strong> (<code>169/296</code>) | Compile = <strong>90.9%</strong> <em>(r4.pt đã học sẵn C)</em>.<br/>
-          • <strong>2B (Raw .wasm):</strong> Pass@1 = <strong>4.7%</strong> | Pass@5 = <strong>7.4%</strong> (<code>22/296</code>) | Valid = <strong>3.5%</strong> <em>(624+ lỗi đoán trước độ dài)</em>.<br/>
-          • <strong>2C (Body-Only Opcodes + cắt <code>0x0b</code>):</strong> Valid = <strong>36.9%</strong> | Pass@1 = <strong>21.0%</strong> | Pass@5 = <strong>28.2%</strong> (<code>82/291</code>).<br/>
-          • <strong>Stage 3 Self-Play Vòng 1 (Oracle 12 test ẩn):</strong> Valid = <strong>41.1%</strong> | Pass@1 = <strong>24.4%</strong> | Pass@5 = <strong>34.0%</strong> (<code>99/291</code>).<br/>
-          • <strong>🏆 Stage 3 Self-Play Vòng 2 (<code>--save-last</code>, 316 bài ngắn hơn <code>zig cc -Os</code>):</strong> Valid = <strong>50.9%</strong> (<code>740/1455</code>) | Pass@1 = <strong>30.9%</strong> (<code>90/291</code> — <strong>chỉ kém C đúng 5.6%!</strong>) | Pass@5 = <strong>37.1%</strong> (<code>108/291</code>, <strong>gấp 5.0× Stage 2B!</strong>)
+        <div class="callout warn">
+          <strong>Kết quả ĐO THẬT &amp; KIỂM TOÁN TRUNG THỰC (Audit chéo với Claude):</strong><br/>
+          <em>Phát hiện quan trọng:</em> <code>178/291</code> đề eval bị trùng byte lời giải với tập train (11.322 bài train chỉ có 6.609 thân Wasm duy nhất). Tách riêng <strong>113 đề thật sự SẠCH</strong> (và fuzz chặt 40 input gồm cả con trỏ):
+          <table style="margin:8px 0 6px; font-size:12px;">
+            <thead>
+              <tr><th>Nhánh (88M)</th><th>291 đề (gồm trùng)</th><th>113 đề SẠCH (Pass@5)</th><th>Fuzz chặt 40 input</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>2A (C → zig cc)</strong></td><td>57.1% (168)</td><td><strong style="color:var(--green)">43% (49/113)</strong></td><td><strong>31/113 (27.4%)</strong></td></tr>
+              <tr><td><strong>2B (Raw .wasm)</strong></td><td>7.4% (22)</td><td>~2%</td><td>—</td></tr>
+              <tr><td><strong>2C (Opcodes + 0x0b)</strong></td><td>28.2% (82)</td><td>8% (9/113)</td><td>—</td></tr>
+              <tr><td><strong>Stage 3 Self-Play R1</strong></td><td>34.0% (99)</td><td>12% (14/113)</td><td>—</td></tr>
+              <tr><td><strong>Stage 3 R2 (save-last)</strong></td><td>37.1% (108)</td><td>9% (10/113)</td><td><strong>6/113 (5.3%)</strong></td></tr>
+            </tbody>
+          </table>
+          <strong>Bài học đắt giá:</strong> Cú tăng của R2 chủ yếu là <em>học thuộc bản trùng</em> (92% mẫu đạt chép từ train), và 46% bài con trỏ qua <code>@example</code> bị sai khi fuzz chặt (nên đã gỡ bỏ tuyên bố "316 bài ngắn hơn zig"). Tín hiệu sạch nhất hiện có là <strong>Bit Gym ghép lệnh mới (41.7%)</strong>. Nguyên nhân gốc: <em>thiếu dữ liệu Wasm đa dạng</em> (chỉ 6.609 hàm duy nhất vs 3 GB code chữ) → Bước kế tiếp: khử trùng lặp, test chẩn đoán <code>C → Wasm</code>, và biên dịch <strong>100.000+ hàm C/Rust mở</strong>!
         </div>
       </div>
 
